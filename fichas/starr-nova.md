@@ -1,7 +1,7 @@
 ---
 brawler: Starr Nova
 classe_oficial: assassino            # [BrawlAPI] Assassin
-uso_real: assassina de média distância que vence tanque e assassino; não é assassina de pular no sniper  # [vídeo bedlam 0min00s a 0min36s]
+uso_real: assassina de média distância que vence tanque e assassino; não é assassina de pular no sniper  # [vídeo bedlam 0min00s a 0min36s, 21min27s e 23min57s a 24min30s]
 alcance: curto para médio            # [atributos.json] abaixo da mediana dos 107, pouco acima do quartil de baixo
 vida: média                          # [atributos.json] um pouco acima da mediana dos 108
 como_chega: andando; a super é um avanço lento, e o Floaty Time voa por cima de parede e água  # [vídeo bedlam 12min47s e 15min35s]
@@ -52,7 +52,7 @@ Os acessórios [BrawlAPI]:
 - Floaty Time: joga um cristal que cria uma área onde ela e os aliados flutuam.
 - Shining Starr Of Friendship And Justice: dispara uma bola de energia que dá dano em inimigo e cura aliado, e a Starr Nova pode se teletransportar para ela antes de ela acertar.
 
-No Floaty Time, quem flutua fica fora do alcance de quase tudo, mas não pode atacar nem usar super, acessório ou hipercarga [vídeo Bren 4min53s]. O cristal pode ser destruído, e aí todos descem [vídeo Bren 4min57s; vídeo bedlam 19min43s a 19min58s]. O bedlam acha que ele é muito melhor que o outro acessório, porque é a fuga de que ela precisa e desvia de qualquer atordoamento [vídeo bedlam 13min52s a 14min21s e 20min14s a 20min25s]. Ele manda usar o cristal só na hora em que o inimigo atira, e nunca antes [vídeo bedlam 19min32s a 20min04s]. Usado antes, o inimigo ignora o cristal, toma o espaço e a mata quando ela desce. O cristal também prende os aliados no ar sem atacar, e no lugar errado atrapalha o próprio time [vídeo bedlam 18min09s a 18min45s]. No Roubo, ele serve para levar aliados de avanço até o cofre inimigo [vídeo bedlam 30min22s a 30min35s].
+No Floaty Time, quem flutua fica fora do alcance de quase tudo, mas não pode atacar nem usar super, acessório ou hipercarga [vídeo Bren 4min53s e 5min42s]. O cristal pode ser destruído, e aí todos descem [vídeo Bren 4min57s; vídeo bedlam 19min43s a 19min58s]. O bedlam acha que ele é muito melhor que o outro acessório, porque é a fuga de que ela precisa e desvia de qualquer atordoamento [vídeo bedlam 13min52s a 14min21s e 20min14s a 20min25s]. Ele manda usar o cristal só na hora em que o inimigo atira, e nunca antes [vídeo bedlam 19min32s a 20min04s]. Usado antes, o inimigo ignora o cristal, toma o espaço e a mata quando ela desce. O cristal também prende os aliados no ar sem atacar, e no lugar errado atrapalha o próprio time [vídeo bedlam 18min09s a 18min45s]. No Roubo, ele serve para levar aliados de avanço até o cofre inimigo [vídeo bedlam 30min22s a 30min35s].
 
 O Skyzera, em agosto, acrescenta que quem flutua não toma dano nenhum, menos veneno e queimadura, e que isso anula na hora coisas como o atordoamento do Buzz [vídeo Skyzera 2min29s a 2min45s]. Também diz que ela não consegue desfazer o cristal sozinha: ele dura até o tempo acabar ou até o inimigo destruí-lo [vídeo Skyzera 2min54s a 3min00s e 3min23s a 3min26s]. Para ele, é o acessório mais usado [vídeo Skyzera 3min34s a 3min38s].
 
@@ -113,7 +113,7 @@ Nos dados, só o Damian chega perto do corte, e com um modo só [dados 26/11]. O
 
 O Skyzera, em agosto, cita três counters [vídeo Skyzera 6min37s a 7min10s]. O Crow tem mais alcance, e o veneno dele corta a cura da super. O Meeple tem mais alcance e tiro teleguiado. O Otis vence se ela não chega, e silencia a Starr Nova quando ela avança. Meeple e Otis repetem o bedlam. O Crow diverge: o bedlam diz que ele só vence em mapa aberto, e nos dados é a Starr Nova que ganha dele (+4,4) [vídeo bedlam 25min55s a 26min05s; dados 26/11].
 
-Os que o bedlam diz que ela vence, além dos tanques: Cordelius, Edgar, Mortis, Crow em mapa fechado, e os que invocam bicho, como Sirius, Charlie, Tara e Nita [vídeo bedlam 23min49s a 25min21s]. Nos dados, Edgar +4,9, Charlie +4,7 e Crow +4,4 ficam perto do corte, a favor dela. Sirius, Mortis, Cordelius, Nita e Tara ficam entre −1 e +1 [dados 26/11].
+Os que o bedlam diz que ela vence, além dos tanques: Cordelius, Edgar, Mortis, Crow em mapa fechado, e os que invocam bicho, como Sirius, Charlie, Tara e Nita [vídeo bedlam 23min49s a 25min21s e 25min59s]. Nos dados, Edgar +4,9, Charlie +4,7 e Crow +4,4 ficam perto do corte, a favor dela. Sirius, Mortis, Cordelius, Nita e Tara ficam entre −1 e +1 [dados 26/11].
 
 O um contra um do Lex é de abril, antes do lançamento, e no campo de treino, sem mapa nem time. Lá ela perdeu de Gigi, Leon, Cordelius, Draco, Pam, 8-Bit, Pearl, Chester, Mr. P e Ash [vídeo Lex 4min24s a 4min42s, 7min51s, 8min26s, 9min33s, 11min10s a 11min30s, 12min01s e 13min29s]. Nos dados, nenhum desses passa do corte além da Pearl: Leon fica a favor dela (+4,7), e Gigi, 8-Bit, Ash e Mr. P ficam entre −2,8 e +0,5; a Pam não tem confronto com ela [dados 26/11]. O Cordelius diverge do bedlam, que diz que ela o vence. O próprio Lex avisa que o teste é base, e que na partida o que manda é o confronto e a habilidade [vídeo Lex 13min33s a 13min51s].
 

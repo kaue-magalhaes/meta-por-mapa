@@ -52,7 +52,7 @@ O SpenLC diz que chegar ao degrau do meio já basta para pesar na partida; o úl
 Os acessórios [BrawlAPI]:
 
 - Hot Coffee: joga um capuccino que explode e dá dano.
-- Metamothosis: transforma todas as lagartas em mariposas e dá uma mariposa a mais por lagarta.
+- Metamothosis: transforma todas as lagartas próximas em mariposas e dá uma mariposa a mais por lagarta.
 
 O Kauê leu os dois no jogo, e batem com a BrawlAPI [Kauê 26/11]. Os poderes de estrela ele não conferiu.
 
@@ -67,7 +67,7 @@ Os poderes de estrela [BrawlAPI]:
 
 Não há acordo sobre a melhor combinação. O SpenLC usava Hot Coffee e Come To Papa [vídeo SpenLC dicas 3min24s]. O CryingMan diz que a melhor é Metamothosis e Bug Bandage [vídeo CryingMan 10min41s a 10min54s]. Em 09/11, no Ranqueado, o SpenLC foi de Metamothosis e Come To Papa [vídeo SpenLC Plays 9min30s].
 
-O Vince tem hipercarga; o SpenLC a usa no vídeo de 09/11 [vídeo SpenLC Plays 4min47s]. Nenhuma das quatro fontes diz o que ela faz. O Kauê a usou no treino: as lagartas continuaram nascendo, e o dano no marcado subiu [Kauê 26/11]. Como a coleção também crescia na mesma hora, não dá para dizer quanto da subida veio da hipercarga.
+O Vince tem hipercarga; um aliado do SpenLC a usa no vídeo de 09/11 [vídeo SpenLC Plays 4min35s e 4min47s]. Nenhuma das quatro fontes diz o que ela faz. O Kauê a usou no treino: as lagartas continuaram nascendo, e o dano no marcado subiu [Kauê 26/11]. Como a coleção também crescia na mesma hora, não dá para dizer quanto da subida veio da hipercarga.
 
 O jeito de jogar é o contrário do Surge e do Clancy, que também crescem durante a partida [vídeo SpenLC dicas 0min35s a 1min48s]. Com eles, o jogador avança atrás de abate. Com o Vince, o risco tem que ser quase zero: ele cresce devagar e não pode morrer. O SpenLC o descreve como dano de um contra um que joga como um controle, até a coleção crescer [vídeo SpenLC dicas 9min06s]. Quando alguém chega perto, primeiro a super, depois o tiro, porque a marca aumenta o dano [vídeo SpenLC dicas 10min24s a 10min36s].
 
@@ -133,7 +133,7 @@ O Roubo é o pior modo dele, e o SpenLC mostra por quê. Em 09/11, no Ranqueado,
 
 Jogar de Vince como se joga de Surge ou Clancy, avançando atrás de abate [vídeo SpenLC dicas 0min35s a 1min48s]. Uma morte tira metade da coleção e trava o Vince por um bom tempo, porque com coleção pequena ele é fraco [vídeo SpenLC dicas 9min35s a 9min46s].
 
-Atirar antes da super quando alguém chega perto: a super primeiro marca o inimigo, e o tiro depois dá mais dano [vídeo SpenLC dicas 10min24s a 10min36s]. Gastar munição atirando em lagarta [vídeo CryingMan 2min44s; vídeo SpenLC Plays 9min11s].
+Atirar antes da super quando alguém chega perto: a super primeiro marca o inimigo, e o tiro depois dá mais dano [vídeo SpenLC dicas 10min24s a 10min36s]. Gastar munição atirando em lagarta [vídeo CryingMan 2min35s; vídeo SpenLC Plays 9min11s].
 
 A dica do outro lado: no Roubo, ignorar o Vince e ir para o cofre [vídeo SpenLC Plays 13min35s]. Contra ele, assassino e time que avança junto [vídeo SpenLC dicas 11min37s].
 

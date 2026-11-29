@@ -43,7 +43,7 @@ Os poderes de estrela [BrawlAPI]:
 
 Com a hipercarga, a área congela na hora quem está dentro, e depois vira a super normal, que congela de novo quem acabou de descongelar [BrawlHub, de 03/2025; Kauê 25/11]. O Kauê a chama de "bem apelona". O bobby também diz que a hipercarga do Lou é muito boa [vídeo bobby 16min12s].
 
-O bobby o põe na turma dos antitanques: os brawlers mais completos do jogo, com quase nenhuma fraqueza, que os times pro escolhem primeiro em todo modo que não seja Caça-Estrelas ou Nocaute [vídeo bobby 13min28s a 14min00s]. Com o Lou escolhido primeiro, o outro time não pode ir de brawler agressivo, porque ia morrer para ele a partida inteira [vídeo bobby 16min02s a 16min16s].
+O bobby o põe na turma dos antitanques: os brawlers mais completos do jogo, com quase nenhuma fraqueza, que costumam ser a primeira escolha em todo modo que não seja Caça-Estrelas ou Nocaute [vídeo bobby 13min28s a 14min00s]. Com o Lou escolhido primeiro, o outro time não pode ir de brawler agressivo, porque ia morrer para ele a partida inteira [vídeo bobby 16min02s a 16min16s].
 
 O SpenLC diz que o Lou está forte há bastante tempo [vídeo SpenLC 2min06s].
 

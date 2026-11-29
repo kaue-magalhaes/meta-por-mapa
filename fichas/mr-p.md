@@ -82,7 +82,7 @@ Quem parecia counter pelo número total, mas no confronto puro fica abaixo do co
 - Berry: puro −4,8, em 3 de 6 modos.
 - Rosa e Melodie: puro −3,4 e −3,7, total −6,7 e −5,2. Perdem pela força geral delas.
 
-A lista é curta porque o Mr. P quase não tem confronto ruim. Isso combina com o que os criadores pedem no primeiro pick: um brawler forte e difícil de counterar [vídeos bobby, SpenLC, VTzim e Matsh, resumidos em `~/.claude/spec/brawl-meta/ferramenta-meta/qualidade/2026-11-24-resultado-videos-subir-solo.md`]. O CryingMan o bane no Ranqueado: "Mr. P é um bom ban" [vídeo CryingMan 9min31s e 16min33s].
+A lista é curta porque o Mr. P quase não tem confronto ruim. Isso combina com o que os criadores pedem no primeiro pick: um brawler forte e difícil de counterar [vídeos bobby, SpenLC, VTzim e Matsh, resumidos em `~/.claude/spec/brawl-meta/ferramenta-meta/qualidade/2026-11-24-resultado-videos-subir-solo.md`]. O CryingMan diz, no Ranqueado: "Mr. P é um bom ban" [vídeo CryingMan 9min31s e 16min33s].
 
 ## Onde brilha, onde sofre
 

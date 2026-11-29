@@ -61,7 +61,7 @@ A montagem depende do mapa, segundo o Bren [vídeo Bren 10min16s a 11min07s]:
 
 Quebrar o mapa nem sempre é bom. O Fael quebra tudo contra a Lily, para ela não ter onde se esconder [vídeo Fael 17min15s]. O Drage, num Nocaute contra Mandy e Piper, decide não quebrar nada, porque eles têm mais alcance e a parede protege o time dele [vídeo Drage 10min41s e 11min57s]. Ele ganha a partida jogando "paciente e devagar" [vídeo Drage 13min56s e 16min26s].
 
-A força dele nos vídeos: o Fael, em 12/11, diz que o Brock "continua apelão" e é dos melhores do Ranqueado [vídeo Fael 5min15s], e o proíbe numa partida em que não vai jogar com ele [vídeo Fael 11min29s]. O Drage, em 14/11, proíbe o Brock junto com o Vince [vídeo Drage 16min39s a 16min43s].
+A força dele nos vídeos: o Fael, em 12/11, diz que o Brock "continua apelão" e é dos melhores do Ranqueado [vídeo Fael 5min15s]. Ele tenta proibi-lo numa partida, mas não o acha a tempo e proíbe outro [vídeo Fael 11min29s a 12min11s]. O Drage, em 14/11, proíbe o Brock junto com o Vince [vídeo Drage 16min39s a 16min43s].
 
 ## Ganha de, sofre contra
 
@@ -120,7 +120,7 @@ Escolher o Brock cedo no draft. O SpenLC acha que ele é escolha para o fim, por
 
 Quebrar o mapa quando o outro time tem mais alcance: a parede que sai protegia o time do Brock [vídeo Drage 10min41s]. Apertar o Rocket Laces sem mirar e cair no meio da briga [vídeo SpenLC Plays 16min03s]. Soltar a super em quem tem espaço para andar, já que os foguetes caem devagar [vídeo Bren 2min43s].
 
-A dica do outro lado: chegar perto e pressionar o Brock, que tem pouca vida e só uma fuga [vídeo SpenLC Plays 4min17s].
+A dica do outro lado: pressionar o Brock de meia distância [vídeo SpenLC Plays 3min53s a 4min20s]. Ele tem pouca vida [atributos.json] e só uma fuga [vídeo Bren 3min48s].
 
 ## Perguntas para o Kauê
 

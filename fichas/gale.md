@@ -67,7 +67,7 @@ As fontes divergem sobre o tamanho do estrago. O SpenLC acha que o nerf pesa, po
 
 ### A força dele nos vídeos
 
-O SpenLC acha o Gale superestimado desde os buffies. Em 04/11, depois de jogar com ele, achou que o Gale é mais fraco que o Lou e talvez que o Chester [vídeo SpenLC Plays 30min22s a 30min26s]. Em 12/11 disse que nunca teve muito problema contra o Gale, e que ele é forte só em mapa aberto [vídeo SpenLC 23 nerfs 8min07s a 8min13s]. Ele também acha que o Gale é fácil de counterar no draft, mas que vai bem no Troféu [vídeo SpenLC 23 nerfs 9min56s a 10min03s]. O CryingMan, no Troféu com aleatórios, o achou "insano" e não perdeu as primeiras partidas [vídeo CryingMan 2min16s e 5min13s].
+O SpenLC acha o Gale superestimado desde os buffies. Em 04/11, depois de jogar com ele, achou que o Gale é mais fraco que o Lou e mais ou menos do nível do Chester [vídeo SpenLC Plays 30min22s a 30min26s]. Em 12/11 disse que nunca teve muito problema contra o Gale, e que ele é forte só em mapa aberto [vídeo SpenLC 23 nerfs 8min07s a 8min13s]. Ele também acha que o Gale é fácil de counterar no draft, mas que vai bem no Troféu [vídeo SpenLC 23 nerfs 9min56s a 10min03s]. O CryingMan, no Troféu com aleatórios, o achou "insano" e não perdeu as primeiras partidas [vídeo CryingMan 2min16s e 5min13s].
 
 ## Ganha de, sofre contra
 
@@ -91,7 +91,7 @@ Ganha de:
 
 O Thunder Frogs saiu desta tabela. Ele não tem nota em nenhum mapa do Ranqueado, então a conta não tem a força geral dele para descontar, e o número dele era o total, não o puro [dados 26/11]. Por isso ele aparecia no topo de quase toda ficha.
 
-O resto da lista bate com o que os vídeos dizem: quase todos chegam perto para bater. Bibi, Jacky, Frank e Shelly são tanques, e Fang e Edgar são assassinos [BrawlAPI]. O Matsh diz que o Gale serve para counterar brawler agressivo [vídeo Matsh 17min02s a 17min06s]. O SpenLC, contra Mortis e Edgar, disse que o Gale vai muito bem nesse confronto e que tem "duas formas de parar" o Edgar [vídeo SpenLC Plays 23min01s e 23min15s]. O Gaebe diz que usar o Buzz contra o Gale é uma das piores ideias possíveis [vídeo Gaebe top 109 10min09s]; nos dados, Buzz não passa do corte.
+O resto da lista bate com o que os vídeos dizem: quase todos chegam perto para bater. Bibi, Jacky, Frank e Bolt são tanques, e Fang e Edgar são assassinos [BrawlAPI]. O Matsh diz que o Gale serve para counterar brawler agressivo [vídeo Matsh 17min02s a 17min06s]. O SpenLC, contra Mortis e Edgar, disse que o Gale vai muito bem nesse confronto e que tem "duas formas de parar" o Edgar [vídeo SpenLC Plays 23min01s e 23min15s]. O Gaebe diz que usar o Buzz contra o Gale é uma das piores ideias possíveis [vídeo Gaebe top 109 10min09s]; nos dados, Buzz não passa do corte.
 
 Sofre contra: nenhum adversário passa do corte. Os mais perto:
 
@@ -112,7 +112,7 @@ No Ranqueado, a posição média dele na tier list, entre uns 108 brawlers [dado
 
 O melhor mapa é o Ring of Fire, na Zona Estratégica (5º), seguido do Center Stage, no Fute-Brawl (11º). Os piores são o Belle's Rock, no Nocaute (76º), e o Dry Season, no Caça-Estrelas (70º) [dados 26/11]. O Matsh joga de Gale nos dois melhores e diz que ele é muito bom no Center Stage [vídeo Matsh 0min25s e 8min41s a 9min01s].
 
-Os vídeos não explicam o Caça-Estrelas e o Nocaute. O SpenLC diz o contrário dos dados: para ele, o Gale é forte em mapa aberto [vídeo SpenLC 23 nerfs 8min10s a 8min13s]. Ele jogou de Gale no Layer Cake, de Caça-Estrelas, e ganhou, mas disse que poderia ter ido de outro brawler [vídeo SpenLC Plays 30min36s a 30min42s]. Nos dados, o Gale é o 45º no Layer Cake.
+Os vídeos não explicam o Caça-Estrelas e o Nocaute. O SpenLC diz o contrário dos dados: para ele, o Gale é forte em mapa aberto [vídeo SpenLC 23 nerfs 8min10s a 8min13s]. Ele jogou de Gale no Layer Cake, de Caça-Estrelas, e disse que poderia ter ido de outro brawler [vídeo SpenLC Plays 30min36s a 30min42s]. Nos dados, o Gale é o 45º no Layer Cake.
 
 No Roubo, o Matsh foi de Gale para segurar os tiros com a parede de vento contra um time de alcance médio para longo [vídeo Matsh 14min03s a 14min09s e 16min44s a 16min50s]. Ganhou, mas avisou para não copiar, porque o Gale não carrega a partida no Roubo; para ele, o Gale serve no Roubo para counterar brawler agressivo. O SpenLC também jogou um Roubo de Gale, defendendo o cofre [vídeo SpenLC Plays 31min47s a 31min56s].
 

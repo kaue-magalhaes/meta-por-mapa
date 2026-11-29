@@ -35,7 +35,7 @@ O "mais próximo" do Let's Fly vale no disparo automático. Dá para mirar numa 
 Os poderes de estrela [BrawlAPI]:
 
 - Hard Landing: a super e o Let's Fly dão dano em quem está perto quando ele cai, e mais dano em quem leva o pulo em cheio.
-- Fisticuffs: o Edgar cura 30% a mais com o dano que dá.
+- Fisticuffs: o Edgar cura mais com o dano que dá.
 
 A hipercarga aumenta velocidade, dano e escudo por alguns segundos [GameWith, de 06/2025, não conferido em fonte mais nova].
 
@@ -91,7 +91,7 @@ Quem parecia counter pelo número total, mas no confronto puro fica abaixo do co
 
 - Rosa: puro −3,2, total −6,5. O Edgar perde para ela, mas principalmente porque ela é forte em geral. Na troca de socos ela aguenta mais e mata o Edgar primeiro [Kauê 25/11].
 - Lou: puro −3,9. O ataque normal dele congela, e é de longe; quando o Edgar pula, já chega congelado e morre para o time inteiro. O Edgar só ganha se cair no Lou sem gelo acumulado, e quem joga de Lou sabe disso e joga seguro [Kauê 25/11].
-- Angelo: puro −3,4, em só 3 modos com partidas suficientes. O Angelo também pula [vídeo bobby 23min31s], e o CryingMan, jogando de Angelo, diz que não existe confronto mais fácil para ele [vídeo CryingMan 12min24s].
+- Angelo: puro −3,4, em só 3 modos com partidas suficientes. O Angelo também pula [vídeo bobby 23min31s], e o CryingMan, com um Angelo no time contra Mandy, Piper e Edgar, diz que não existe confronto mais fácil para o Angelo [vídeo CryingMan 10min37s e 12min26s].
 - Shelly: puro −2,9. A super dela deixa lento e isso trava o Edgar [Snappick; Kauê 24/11].
 
 Duas versões anteriores desta ficha usaram contas que inflavam os counters: a primeira contava mapas, a segunda usava o número total. A Pearl saiu na segunda; a Rosa e o Lou saíram nesta.

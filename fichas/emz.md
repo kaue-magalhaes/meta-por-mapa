@@ -94,7 +94,7 @@ O Sprout é lançador [BrawlAPI], que joga atrás da parede, onde o spray não c
 
 Os mais perto do corte: Alli −4,6 (1 de 4 modos), Moe −4,1, Bea −3,8, Willow −3,8 e Lumi −3,6 [dados 26/11]. A Alli é assassina [BrawlAPI], o tipo que o Bren diz que é perigoso.
 
-O Drage cita dois pares de counter. Em 19/09, depois de ganhar com a Emz, disse que Stu ou Lumi teriam sido boas escolhas contra ela [vídeo Drage top 10 10min30s]. Em 31/10, achou que Stu ou Pearl teriam vantagem contra o time dele, que tinha a Emz [vídeo Drage gear 15min45s]. Nos dados, nenhum deles passa do corte: Lumi −3,6, Stu −2,3 e Pearl +0,5 [dados 26/11].
+O Drage cita dois pares de counter. Em 19/09, depois de ganhar com a Emz, disse que Stu ou Lumi teriam sido boas escolhas contra o time dele, que tinha a Emz [vídeo Drage top 10 10min30s]. Em 31/10, achou que Stu ou Pearl teriam vantagem contra o time dele, que tinha a Emz [vídeo Drage gear 15min45s]. Nos dados, nenhum deles passa do corte: Lumi −3,6, Stu −2,3 e Pearl +0,5 [dados 26/11].
 
 Quem parece counter pelo número total, mas no confronto puro não é:
 
@@ -117,9 +117,9 @@ No Pique-Gema, o Drage diz que Max com Emz é muito bom num mapa [vídeo Drage g
 
 Ficar colado no inimigo: de perto o spray abre demais e cada toque dá menos dano [vídeo Bren 1min59s]. Atirar parada, em vez de recuar: recuando, quem persegue fica mais tempo dentro do spray [vídeo Bren 1min17s].
 
-Gastar o Friendzoner antes de o tanque ou assassino chegar. É ele que devolve a Emz para a distância boa, e o Drage estragou uma partida contra o Mortis por não ter o empurrão na hora [vídeo Drage gear 15min57s a 16min05s].
+Gastar o Friendzoner antes de o tanque ou assassino chegar. É ele que devolve a Emz para a distância boa, e o Drage, sem o empurrão na hora, achou que o Mortis do outro time podia dar certo por isso [vídeo Drage gear 15min57s a 16min05s].
 
-A dica do outro lado: chegar colado na Emz com o Friendzoner dela recarregando. O Drage dá o exemplo de uma Emz sem a melhoria do empurrão, em que o adversário "pode pular na cara dele e destruí-lo" [vídeo Drage gear 1min56s a 2min04s].
+A dica do outro lado: chegar colado na Emz com o Friendzoner dela recarregando. O Drage dá o exemplo de uma Emz do time dele sem a melhoria e sem o Friendzoner equipado, em que o adversário "pode pular na cara dele e destruí-lo" [vídeo Drage gear 1min56s a 2min04s].
 
 ## Perguntas para o Kauê
 
@@ -127,5 +127,5 @@ A dica do outro lado: chegar colado na Emz com o Friendzoner dela recarregando. 
 2. No campo de treino: o Friendzoner com a melhoria atordoa quem bate na parede? O único que diz isso é o Bren, em janeiro. Se você não tiver a melhoria, diga isso.
 3. Por que a Emz vai tão mal no Nocaute e no Caça-Estrelas, se o Bren recomenda mapa aberto? Eu acho que ela serve para segurar objetivo parado, que esses dois modos não têm.
 4. Por que Ziggy e Sprout ganham da Emz? Nenhuma fonte fala deles.
-5. O Drage diz que Stu, Lumi e Pearl são bons contra a Emz, e os dados não mostram isso. Algum deles te incomoda quando você joga de Emz?
+5. O Drage diz que Stu, Lumi e Pearl são bons contra o time da Emz, e os dados não mostram isso. Algum deles te incomoda quando você joga de Emz?
 6. A Emz ganha de tanque (Bibi, Damian, Frank, Meg), mas o Bren diz que de perto ela é fraca. É o Friendzoner que vira esse confronto?

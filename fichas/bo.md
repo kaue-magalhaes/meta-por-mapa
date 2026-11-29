@@ -32,7 +32,7 @@ O faster-whisper erra o nome dele: escreve "Bow", "Bose" e "Moe".
 
 ## Como joga
 
-O tiro são três flechas que explodem com um pouco de dano em área e saem abertas, da esquerda para a direita [vídeo Bren 0min09s a 0min19s]. A recarga é lenta. Cada flecha dá o próprio dano, então o Bo fica perigoso quando duas ou três acertam o mesmo alvo [vídeo Bren 0min46s a 0min58s]. O Bren manda mirar um pouco à esquerda e atirar onde o inimigo vai passar: corredor estreito, entrada de rota, quina de parede [vídeo Bren 0min23s a 0min35s e 1min27s a 1min38s]. Para ele, o leque das flechas já fecha a rota mesmo sem a super [vídeo Bren 1min07s a 1min19s].
+O tiro são três flechas que explodem e dão dano alto numa área pequena, e saem abertas, da esquerda para a direita [vídeo Bren 0min09s a 0min19s]. A recarga é lenta. Cada flecha dá o próprio dano, então o Bo fica perigoso quando duas ou três acertam o mesmo alvo [vídeo Bren 0min46s a 0min58s]. O Bren manda mirar um pouco à esquerda e atirar onde o inimigo vai passar: corredor estreito, entrada de rota, quina de parede [vídeo Bren 0min23s a 0min35s e 1min27s a 1min38s]. Para ele, o leque das flechas já fecha a rota mesmo sem a super [vídeo Bren 1min07s a 1min19s].
 
 A super joga uma flecha por cima da parede, e ela deixa três minas no chão em volta de onde cai [vídeo Bren 1min48s a 1min56s]. A mina explode pouco depois de alguém pisar: dá dano, destrói os obstáculos perto e empurra o inimigo [vídeo Bren 1min56s a 2min05s]. Como a explosão demora, jogar a mina em cima de alguém não adianta, porque ele sai antes [vídeo Bren 2min26s a 2min41s]. O Bren resume a super como controle primeiro e dano depois: as minas mudam por onde o outro time pode andar, mesmo sem explodir [vídeo Bren 3min04s a 3min21s].
 
@@ -50,7 +50,7 @@ Os poderes de estrela [BrawlAPI]:
 - Circling Eagle: o Bo enxerga mais longe dentro do mato. O Bren diz que o time dele também enxerga [vídeo Bren 6min31s a 6min37s].
 - Snare A Bear: as minas atordoam, em vez de empurrar.
 
-As fontes concordam na montagem: Super Totem, Snare A Bear, engrenagem de dano e de escudo [vídeo Bren 10min44s; vídeo Bren montagens 26/11 5min02s; vídeo Fael 0min34s a 0min46s]. O Circling Eagle entra em mapa com muito mato [vídeo Bren 7min26s a 7min36s; vídeo Fael 0min48s a 0min56s]. O Bren cita Double Swoosh, Sneaky Fields, Undermine e Dueling Beetles.
+As fontes concordam na montagem: Super Totem e Snare A Bear [vídeo Bren 10min44s; vídeo Bren montagens 26/11 5min02s; vídeo Fael 0min34s a 0min46s]. As engrenagens são a de dano e a de escudo [vídeo Bren 10min44s a 10min58s; vídeo Bren montagens 26/11 5min02s]. O Circling Eagle entra em mapa com muito mato [vídeo Bren 7min26s a 7min36s; vídeo Fael 0min48s a 0min56s]. O Bren cita Double Swoosh, Sneaky Fields, Undermine e Dueling Beetles.
 
 A hipercarga, segundo o Bren, faz a super soltar cinco minas em vez de três, abertas um pouco mais, e dá velocidade, dano e escudo [vídeo Bren 9min16s a 9min35s]. As minas da hipercarga não apagam as da super normal [vídeo Bren 9min23s]. O bobby põe o Bo entre os brawlers de hipercarga muito boa [vídeo bobby 39min26s]. Para o CryingMan, o tiro da hipercarga é quase impossível de desviar [vídeo CryingMan abril 0min06s].
 

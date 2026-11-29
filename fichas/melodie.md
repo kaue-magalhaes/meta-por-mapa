@@ -1,7 +1,7 @@
 ---
 brawler: Melodie
 classe_oficial: assassino            # [BrawlAPI] Assassin
-uso_real: assassina que entra com a super; a melhor do Roubo  # [dados 26/11; vídeo SZGUSTA 1min32s]
+uso_real: assassina que entra com a super; a 2ª do Roubo, atrás da Nori  # [dados 26/11; vídeo SZGUSTA 1min32s]
 alcance: médio para longo            # [atributos.json] acima da mediana dos 107, abaixo do quartil de cima
 vida: média para alta                # [atributos.json] acima da mediana dos 108, abaixo do quartil de cima
 como_chega: a super dá três avanços rápidos, sem dano  # [vídeo SZGUSTA 0min24s]
@@ -122,5 +122,5 @@ Quase todas dá para responder lendo o jogo ou no campo de treino.
 1. Os acessórios no jogo são Perfect Pitch e Interlude, e os poderes de estrela são Fast Beats e Extended Mix? A BrawlAPI está atrasada (a do Lou trazia um acessório que já mudou).
 2. O que diz o texto da hipercarga dela no jogo? O SZGUSTA diz que ela cria uma nota a mais para cada super usada durante a hipercarga.
 3. Se a Melodie morre com avanços sobrando, ela renasce com eles? O SZGUSTA, de antes do buff, diz que não; o DarkeSan, de depois, diz que agora sim. Precisa de uma partida, mesmo amistosa.
-4. Por que ela é a melhor do Roubo em todos os mapas? O IDarkJoker acha que hoje é fácil defender contra ela no Roubo, e os dados dizem o contrário. Você tem ideia?
+4. Por que ela fica entre as quatro melhores do Roubo em todos os mapas? O IDarkJoker acha que hoje é fácil defender contra ela no Roubo, e os dados dizem o contrário. Você tem ideia?
 5. Os vídeos citam R-T, Cordelius, Amber, Pearl e Gale como counters. Nos dados, só R-T e Cordelius chegam perto do corte, e nenhum passa. No seu jogo, algum desses te dá trabalho contra a Melodie?
