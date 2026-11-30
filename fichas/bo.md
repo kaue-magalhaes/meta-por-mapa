@@ -9,7 +9,7 @@ escape: não; as minas empurram quem pisa, mas não movem o Bo  # [vídeo Bren 2
 quebra_parede: sim, as minas destroem obstáculos perto  # [vídeo Bren 2min01s; Gaebe, Mapa de Funções]
 controle: as minas empurram; com o Snare A Bear, atordoam  # [vídeo Bren 2min01s e 7min49s]
 cura: nenhuma; a hipercarga dá escudo  # [BrawlAPI; vídeo Bren 9min30s]
-conferida_em: 2026-11-26
+conferida_em: 2026-11-29
 patch: 2026-11-11                    # Maintenance - November 11, último no config.json; o Bo não aparece em nenhum dos três patches listados
 ---
 
@@ -19,7 +19,7 @@ Controle de alcance médio para longo. O tiro são três flechas abertas que exp
 
 As marcas entre colchetes dizem de onde veio cada afirmação. `[dados 26/11]` é uma cópia do `dados.json` do site gerado em 26/11/2026: 6 modos do Ranqueado (24 mapas) e 18 modos do Troféu em que o Bo tem confrontos.
 
-O Kauê ainda não falou do Bo. Esta ficha vem dos dados e de quatro vídeos, transcritos no PC com o faster-whisper e guardados em `~/.claude/spec/brawl-meta/ferramenta-meta/fichas/videos-bo/`:
+O Kauê joga de Bo e respondeu as perguntas desta ficha em 29/11, com o texto da hipercarga lido no jogo. O resto vem dos dados e de quatro vídeos, transcritos no PC com o faster-whisper e guardados em `~/.claude/spec/brawl-meta/ferramenta-meta/fichas/videos-bo/`:
 
 - Bren: "THE ONLY BO GUIDE YOU'LL EVER NEED!", de 17/03/2026. É um guia: explica o tiro, a super, cada acessório, poder e buffy, e a montagem.
 - CryingMan: "New Bo is...", de 02/04/2026, subindo troféu. Quase só partida; fala pouco do Bo.
@@ -36,7 +36,11 @@ O tiro são três flechas que explodem e dão dano alto numa área pequena, e sa
 
 A super joga uma flecha por cima da parede, e ela deixa três minas no chão em volta de onde cai [vídeo Bren 1min48s a 1min56s]. A mina explode pouco depois de alguém pisar: dá dano, destrói os obstáculos perto e empurra o inimigo [vídeo Bren 1min56s a 2min05s]. Como a explosão demora, jogar a mina em cima de alguém não adianta, porque ele sai antes [vídeo Bren 2min26s a 2min41s]. O Bren resume a super como controle primeiro e dano depois: as minas mudam por onde o outro time pode andar, mesmo sem explodir [vídeo Bren 3min04s a 3min21s].
 
-Os acessórios [BrawlAPI]:
+O Kauê usa o movimento para mudar o leque. Atirando e andando para a esquerda, as flechas saem mais juntas, e às vezes as três acertam o mesmo alvo. Andando para a direita, saem mais abertas [Kauê 29/11]. Bate com o que o Bren diz, de as flechas saírem da esquerda para a direita e de mirar um pouco à esquerda.
+
+O Kauê diz também que o outro time não vê onde a mina caiu, e por isso dá para deixá-la em lugar estratégico [Kauê 29/11].
+
+Os acessórios, confirmados no jogo pelo Kauê em 29/11 [BrawlAPI; Kauê 29/11]:
 
 - Super Totem: um totem que acelera a carga da super de quem está perto e perde vida com o tempo.
 - Tripwire: as minas explodem sozinhas pouco depois, e ficam invisíveis para o outro time durante a espera.
@@ -45,18 +49,18 @@ O Super Totem mudou: antes carregava a super sozinho, e hoje só acelera a carga
 
 O Tripwire tem que ser apertado antes de o inimigo chegar na mina, e não quando ele já está em cima, por causa da espera [vídeo Bren 3min50s a 4min07s]. O Bren o usa como jogo de cabeça: deixa o inimigo esquecer das minas e explode quando ele passa [vídeo Bren 4min28s a 4min41s].
 
-Os poderes de estrela [BrawlAPI]:
+Os poderes de estrela, também confirmados [BrawlAPI; Kauê 29/11]:
 
 - Circling Eagle: o Bo enxerga mais longe dentro do mato. O Bren diz que o time dele também enxerga [vídeo Bren 6min31s a 6min37s].
 - Snare A Bear: as minas atordoam, em vez de empurrar.
 
 As fontes concordam na montagem: Super Totem e Snare A Bear [vídeo Bren 10min44s; vídeo Bren montagens 26/11 5min02s; vídeo Fael 0min34s a 0min46s]. As engrenagens são a de dano e a de escudo [vídeo Bren 10min44s a 10min58s; vídeo Bren montagens 26/11 5min02s]. O Circling Eagle entra em mapa com muito mato [vídeo Bren 7min26s a 7min36s; vídeo Fael 0min48s a 0min56s]. O Bren cita Double Swoosh, Sneaky Fields, Undermine e Dueling Beetles.
 
-A hipercarga, segundo o Bren, faz a super soltar cinco minas em vez de três, abertas um pouco mais, e dá velocidade, dano e escudo [vídeo Bren 9min16s a 9min35s]. As minas da hipercarga não apagam as da super normal [vídeo Bren 9min23s]. O bobby põe o Bo entre os brawlers de hipercarga muito boa [vídeo bobby 39min26s]. Para o CryingMan, o tiro da hipercarga é quase impossível de desviar [vídeo CryingMan abril 0min06s].
+A hipercarga, segundo o Bren, faz a super soltar cinco minas em vez de três, abertas um pouco mais, e dá velocidade, dano e escudo [vídeo Bren 9min16s a 9min35s]. O texto do jogo confirma as cinco minas e diz que as minas novas não substituem as que já estão no chão, então dá para ter mais de sete no mapa [Kauê 29/11, texto da hipercarga]. Na conta do Kauê, as três da super normal mais as cinco da hipercarga dão oito. O bobby põe o Bo entre os brawlers de hipercarga muito boa [vídeo bobby 39min26s]. Para o CryingMan, o tiro da hipercarga é quase impossível de desviar [vídeo CryingMan abril 0min06s].
 
-O Bren descreve um buffy para cada acessório, poder e para a hipercarga [vídeo Bren 3min45s, 5min10s, 6min43s, 7min56s e 9min36s]. O da hipercarga dá uma flecha a mais no tiro, com explosão maior. O SpenLC diz que, quando o Bo ganhou os buffies, perdeu a engrenagem de recarga, e que é por isso que ele caiu [vídeo SpenLC balanceamento 26/11 11min21s a 11min55s].
+O Bren descreve um buffy para cada acessório, poder e para a hipercarga [vídeo Bren 3min45s, 5min10s, 6min43s, 7min56s e 9min36s]. O da hipercarga dá uma flecha a mais no tiro. O texto do jogo diz que o tiro solta uma quarta flecha e que todas ganham alcance; o Bren falava em explosão maior, e o jogo não diz isso [Kauê 29/11, texto da hipercarga; vídeo Bren 9min36s]. O Kauê tem todos os buffies do Bo: o dos acessórios, o dos poderes e o da hipercarga [Kauê 29/11]. O SpenLC diz que, quando o Bo ganhou os buffies, perdeu a engrenagem de recarga, e que é por isso que ele caiu [vídeo SpenLC balanceamento 26/11 11min21s a 11min55s].
 
-A opinião sobre a força dele divide. O CryingMan, em 15/09, diz que ele levou um buff grande de dano, joga como dano, e que ninguém o bane no Ranqueado [vídeo CryingMan setembro 0min03s a 0min29s]. O SpenLC, em 25/11, o põe no D: subestimado como counter, mas "fácil demais de counterar para um pro" [vídeo SpenLC tier 25/11 2min17s a 2min26s]. Em 26/11 ele pede buff na recarga, porque o Bo não é escolhido no jogo profissional [vídeo SpenLC balanceamento 26/11 12min05s]. O site o põe em 4º no Ranqueado [dados 26/11]. O SpenLC fala do nível profissional, e o site mede todas as ligas do Ranqueado.
+A opinião sobre a força dele divide. O CryingMan, em 15/09, diz que ele levou um buff grande de dano, joga como dano, e que ninguém o bane no Ranqueado [vídeo CryingMan setembro 0min03s a 0min29s]. O SpenLC, em 25/11, o põe no D: subestimado como counter, mas "fácil demais de counterar para um pro" [vídeo SpenLC tier 25/11 2min17s a 2min26s]. Em 26/11 ele pede buff na recarga, porque o Bo não é escolhido no jogo profissional [vídeo SpenLC balanceamento 26/11 12min05s]. O site o põe em 4º no Ranqueado [dados 26/11]. O SpenLC fala do nível profissional, e o site mede todas as ligas do Ranqueado. O Kauê joga de Bo no Pique-Gema e na Zona Estratégica e acha que joga bem com ele, sem ser o melhor [Kauê 29/11]. O jeito dele: ficar um pouco atrás, carregar a super, jogar as minas nos lugares certos e ir enchendo o mapa de minas.
 
 ## Ganha de, sofre contra
 
@@ -85,6 +89,8 @@ Sofre contra: nenhum adversário passa do corte. Os mais perto:
 
 O Fael diz que o perigo para o Bo é o assassino, que chega rápido e mata [vídeo Fael 1min35s a 1min51s e 9min35s a 9min42s]. Ele cita Mortis, Edgar, Lily, Shade, Buzz, Tick e Alli, e o Buster, que puxa [vídeo Fael 3min38s, 4min53s, 7min25s e 9min53s]. Mas o vídeo é de Combate Solo. Nos dados do Ranqueado, nenhum deles passa de −2,5 [dados 26/11]: Mortis −2,4; Alli −2,2; Shade −1,5; Edgar −0,8; Buzz −0,4; Lily +1,9; Tick +2,5.
 
+O que mais dá trabalho para o Kauê de Bo é o time que vê o Bo e escolhe um assassino só para ir em cima dele, como o Edgar ou o Nori [Kauê 29/11]. Para ele, o Bo se defende mal sozinho, e um Edgar acaba com ele se ninguém ajudar. Os dados do Ranqueado não mostram isso: o Edgar dá −0,8 no puro, e o Nori dá +0,7, a favor do Bo [dados 26/11]. A conta mistura todas as ligas e todos os jeitos de jogar o Edgar, e o assassino que vem caçar o Bo de propósito pode se perder no meio.
+
 O CryingMan diz que o Bo é um bom counter da Bea [vídeo CryingMan setembro 8min34s]; nos dados dá −0,7. Para ele, o Bull é um confronto perfeito [vídeo CryingMan abril 7min44s]; nos dados dá +2,0. O bobby põe o Bo entre os controles favoritos dele, que castigam os antitanques. Para ele, num um contra um puro, esses controles venceriam Lou, Crow, Otis e Chester umas três vezes em quatro, mas ele mesmo avisa que a partida não é um contra um [vídeo bobby 19min12s a 19min31s].
 
 Quem parecia counter pelo número total, mas no confronto puro não é:
@@ -100,9 +106,11 @@ No Ranqueado, a posição média dele na tier list, entre uns 108 brawlers [dado
 
 No Pique-Gema ele é o 1º no Gem Fort e o 2º no Double Swoosh, no Hard Rock Mine e no Undermine. Na Zona Estratégica é o 1º no Dueling Beetles e no Ring of Fire, e o 35º no Parallel Plays. O pior mapa é o Belle's Rock, no Nocaute, em 56º [dados 26/11].
 
-Nenhum vídeo explica por que ele é tão bom no Pique-Gema. O Bren diz que o Super Totem rende em modo em que o time fica parado na mesma área [vídeo Bren 6min04s a 6min24s], e o Pique-Gema e a Zona Estratégica são assim. Três dos mapas de mato que o Bren cita para o Circling Eagle (Double Swoosh, Undermine e Dueling Beetles) estão entre os melhores dele. Não conferi se isso explica alguma coisa.
+Nenhum vídeo explica por que ele é tão bom no Pique-Gema. Para o Kauê, a força do Bo é o controle de área, e no Pique-Gema quem pega o Bo fica no meio [Kauê 29/11]. A super com o Snare A Bear atordoa: três minas no caminho deixam o outro time parado, e quem cai nelas morre. O Super Totem acelera a super e a hipercarga, e o Bo solta minas mais vezes. O Bren diz que o Super Totem rende em modo em que o time fica parado na mesma área [vídeo Bren 6min04s a 6min24s], e o Pique-Gema e a Zona Estratégica são assim. Três dos mapas de mato que o Bren cita para o Circling Eagle (Double Swoosh, Undermine e Dueling Beetles) estão entre os melhores dele. Não conferi se isso explica alguma coisa.
 
 O Nocaute é o contrário do que as fontes dizem. O Bren recomenda o Snare A Bear justamente para Nocaute e Caça-Estrelas, em que uma morte pesa muito [vídeo Bren 8min47s a 9min01s]. O bobby diz que a hipercarga do Bo é boa no Nocaute [vídeo bobby 39min26s a 39min34s]. Nos dados, o Nocaute é o pior modo dele.
+
+O Kauê vê três motivos [Kauê 29/11]. No Nocaute quem morre não volta, e o Bo depende da super para começar a jogar: se o time morre antes de ela carregar, ou se ele morre, a super não chega a contar. Ele também se defende mal contra assassino. E o tiro não é fácil de acertar com as três flechas, e mesmo acertando, o alvo com muita vida não morre. Num modo de matar, o Bo não tem a força de ir para cima e matar.
 
 ## Erro comum
 
@@ -114,10 +122,4 @@ A dica do outro lado: chegar rápido no Bo com assassino [vídeo Fael 9min35s].
 
 ## Perguntas para o Kauê
 
-Quase todas dá para responder lendo o jogo ou no campo de treino.
-
-1. Os acessórios no jogo são Super Totem e Tripwire, e os poderes de estrela são Circling Eagle e Snare A Bear? A BrawlAPI está atrasada (a do Lou trazia um acessório que já mudou).
-2. Você tem os buffies do Bo? E o que diz o texto da hipercarga no jogo? O Bren diz que ela dá cinco minas em vez de três.
-3. Por que ele é o melhor do Pique-Gema? Nenhum vídeo explica. O Super Totem com o time parado no meio é um palpite meu, sem fonte.
-4. Por que ele vai mal no Nocaute? O Bren e o bobby acham que ele é bom lá, e nos dados é o pior modo dele.
-5. O SpenLC diz que ele é fácil de counterar e o põe no D; o site o põe em 4º no Ranqueado. No seu jogo, o Bo é forte? Quem te dá trabalho quando você joga contra ele?
+O Kauê respondeu as cinco perguntas em 29/11. Nenhuma ficou aberta.
