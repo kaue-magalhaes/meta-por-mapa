@@ -290,7 +290,7 @@ mark { background: var(--linha-forte); color: inherit; border-radius: 3px; }
 .rosto-img .img, .rosto-img .sem-img { width: 100%; height: auto; aspect-ratio: 1; border-radius: 22%; box-shadow: var(--sombra); }
 .rosto-img .sem-img { font-size: var(--t-titulo); }
 .rosto-nome { margin-top: 3px; max-width: 100%; font-size: var(--t-pequeno); font-weight: 700; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
-.rosto-uso { font-size: var(--t-pequeno); font-weight: 500; line-height: 1.2; color: var(--tinta-2); text-wrap: balance; }
+.rosto-uso, .rosto-counters { font-size: var(--t-pequeno); font-weight: 500; line-height: 1.2; color: var(--tinta-2); text-wrap: balance; }
 /* Selos sobre o canto do retrato: o cadeado do Bane e o "!" de incerto ou escondido. */
 .rosto-selo {
   position: absolute; top: -5px; right: -5px; width: 24px; height: 24px; display: grid; place-items: center;
@@ -2260,7 +2260,8 @@ const AJUDA = {
     const faixa = q.closest('.faixa');
     return [
       'Os 5 de cima da lista: o "+N" é quanto a vitória ajustada de cada um passa da média do mapa, em pontos.',
-      faixa?.querySelector('.empate-pegue') && 'A chave embaixo junta os primeiros que a margem da conta não separa: eles estão empatados.',
+      faixa?.querySelector('.empate-pegue') && `A chave embaixo junta os primeiros que a margem da conta não separa: eles estão empatados.${faixa.querySelector('.rosto-counters') ? ordemDoEmpate(vagasDoInimigo()) : ''}`,
+      faixa?.querySelector('.rosto-counters') && `Embaixo do número, quantos counters livres cada um tem, e a nota diz quais. ${textoCountersLivres()}`,
       faixa?.querySelector('.rosto-selo') && 'O "!" no retrato avisa que o número merece cuidado, e a folha do brawler diz por quê.',
     ].filter(Boolean);
   } },
@@ -2503,12 +2504,28 @@ function blocoBane(m, { fora = new Set(), noDraft = false } = {}) {
 // Pegue: os 5 de cima da tier list, com "+7" (vitória ajustada menos a média do mapa). Com
 // lista de quem a pessoa tem no máximo, só os dela, como fazia "Pra escolher agora". Os
 // primeiros que a margem da conta não separa ganham a chave de empate, pela mesma regra do
-// rascunho da Ficha. compacto é a forma menor que o Draft usa.
-function blocoPegue(m, { fora = new Set(), compacto = false } = {}) {
-  const top = m.brawlers.filter((b) => !fora.has(b.nome) && (!temLista() || tenho(b.nome))).slice(0, 5);
+// rascunho da Ficha. compacto é a forma menor que o Draft usa. noDraft é a 1ª escolha do
+// Draft, sem ninguém marcado: cada rosto diz quantos counters fortes livres tem, uma nota
+// embaixo diz quais, e o grupo empatado segue a ordem da escolha (desempatar). A ficha do
+// mapa fica sem isso, porque ali não há draft (decisão do Kauê, 15/12).
+function blocoPegue(m, { fora = new Set(), compacto = false, noDraft = false } = {}) {
+  const fortes = m.brawlers.filter((b) => !fora.has(b.nome) && (!temLista() || tenho(b.nome))).slice(0, 5);
   const sd = (b) => b.sd ?? SD_SEM_MARGEM;
   let empatados = 1;
-  while (empatados < top.length && top[0].adj - top[empatados].adj < Math.hypot(sd(top[0]), sd(top[empatados]))) empatados++;
+  while (empatados < fortes.length && fortes[0].adj - fortes[empatados].adj < Math.hypot(sd(fortes[0]), sd(fortes[empatados]))) empatados++;
+  const livresDe = new Map(noDraft ? fortes.map((b) => [b.nome, countersLivres(m, b.nome, fora, vagasDoInimigo())]) : []);
+  const top = noDraft
+    ? [...desempatar(fortes.slice(0, empatados), { seuForte, recorde, counters: (n) => livresDe.get(n).length }), ...fortes.slice(empatados)]
+    : fortes;
+  const contagem = (b) => {
+    if (!noDraft) return '';
+    const n = livresDe.get(b.nome).length;
+    return `<span class="rosto-counters">${n ? `${n} ${n === 1 ? 'counter' : 'counters'}` : 'sem counter'}</span>`;
+  };
+  const comCounter = top.filter((b) => livresDe.get(b.nome)?.length);
+  const nota = comCounter.length
+    ? `<p class="faixa-nota pegue-counters">Counters livres: ${comCounter.map((b) => `${esc(nomePt(b.nome))}: ${resumoDeCounters(livresDe.get(b.nome))}`).join('; ')}.</p>`
+    : '';
   const selo = (b) => {
     const s = selosDe(b, m).find((x) => x.chave === 'incerto' || x.chave === 'escondido');
     return s ? `<span class="rosto-selo" title="${esc(s.texto)}">!<span class="sr"> ${s.chave}</span></span>` : '';
@@ -2521,7 +2538,7 @@ function blocoPegue(m, { fora = new Set(), compacto = false } = {}) {
   return `<div class="faixa faixa-pegue${compacto ? ' faixa-compacta' : ''}" data-faixa="pegue">
     ${topoFaixa('Pegue', 'pegue', 'Como o Pegue é escolhido', sub)}
     ${top.length
-      ? `<ol class="rostos rostos-pegue">${top.map((b) => rosto(b.nome, 120, pontos(b.adj - m.media), selo(b))).join('')}</ol>${empate}`
+      ? `<ol class="rostos rostos-pegue">${top.map((b) => rosto(b.nome, 120, pontos(b.adj - m.media) + contagem(b), selo(b))).join('')}</ol>${empate}${nota}`
       : '<p class="faixa-vazia">Nenhum brawler seu com partidas suficientes neste mapa.</p>'}
   </div>`;
 }
@@ -2609,12 +2626,12 @@ const ordemDoEmpate = (vagas) => {
 // O aviso dos counters fortes livres de um brawler (countersLivres): os três piores, com o
 // confronto, e quantos sobram. A linha inteira mostraria 7 no Bolt do Shooting Star (15/12).
 const COUNTERS_A_VISTA = 3;
-function linhaDeCounters(livres) {
-  if (!livres?.length) return '';
+function resumoDeCounters(livres) {
   const resto = livres.length - COUNTERS_A_VISTA;
-  const itens = [...livres.slice(0, COUNTERS_A_VISTA).map(([n, v]) => `${esc(nomePt(n))} ${confrontoComSinal(v)}`), ...(resto > 0 ? [`+${resto}`] : [])];
-  return `<span class="dm-counters">${livres.length === 1 ? 'counter livre' : 'counters livres'}: ${itens.join(' · ')}</span>`;
+  return [...livres.slice(0, COUNTERS_A_VISTA).map(([n, v]) => `${esc(nomePt(n))} ${confrontoComSinal(v)}`), ...(resto > 0 ? [`+${resto}`] : [])].join(' · ');
 }
+const linhaDeCounters = (livres) => (livres?.length
+  ? `<span class="dm-counters">${livres.length === 1 ? 'counter livre' : 'counters livres'}: ${resumoDeCounters(livres)}</span>` : '');
 
 // chave marca os selos que o "?" de "Melhor agora" explica (empatado e escondido): o title
 // não aparece no toque.
@@ -2737,7 +2754,7 @@ function blocoChance(m) {
 // Etapa Bloqueio: o Bane e o Pegue da ficha, sem os já marcados.
 function respostaBloqueio(m) {
   const fora = foraDoDraft();
-  return (cheio('bloqueios') ? '' : blocoBane(m, { fora, noDraft: true })) + blocoPegue(m, { fora, compacto: true });
+  return (cheio('bloqueios') ? '' : blocoBane(m, { fora, noDraft: true })) + blocoPegue(m, { fora, compacto: true, noDraft: true });
 }
 
 // Quantas opções ficam à vista: a principal e duas alternativas. As outras abrem no botão.
