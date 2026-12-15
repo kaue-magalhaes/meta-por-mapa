@@ -2519,8 +2519,11 @@ function blocoPegue(m, { fora = new Set(), compacto = false, noDraft = false } =
     : fortes;
   const contagem = (b) => {
     if (!noDraft) return '';
+    // Sempre em duas linhas: o .pontos desce para o pé do rosto (margin-top: auto), e a
+    // contagem de uma linha só deixava o número daquela coluna mais baixo que o das outras
+    // a 375 pixels, onde "2 counters" quebra e "1 counter" não (15/12/2026).
     const n = livresDe.get(b.nome).length;
-    return `<span class="rosto-counters">${n ? `${n} ${n === 1 ? 'counter' : 'counters'}` : 'sem counter'}</span>`;
+    return `<span class="rosto-counters">${n ? `${n}<br>${n === 1 ? 'counter' : 'counters'}` : 'sem<br>counter'}</span>`;
   };
   const comCounter = top.filter((b) => livresDe.get(b.nome)?.length);
   const nota = comCounter.length
