@@ -655,6 +655,7 @@ body.em-draft > .pular, body.em-draft > .barra-fixa, body.em-draft > main > :not
 .dm-opcao-texto { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; line-height: 1.25; }
 .dm-opcao-nome { font-weight: 700; overflow-wrap: break-word; }
 .dm-opcao-motivo { font-size: var(--t-pequeno); font-weight: 500; color: var(--tinta-2); text-wrap: pretty; }
+.dm-counters { display: block; margin-top: 2px; }
 .dm-quem.nao-tenho .img, .dm-quem.nao-tenho .sem-img { filter: grayscale(1); opacity: .55; }
 .dm-quem.nao-tenho .dm-opcao-nome { font-weight: 500; color: var(--tinta-2); }
 /* Selo: pílula, rótulo que não se toca. O raio é metade da altura de uma linha: o selo
@@ -2247,6 +2248,9 @@ const DIAS_RANQ = DADOS.partes.ranqueado?.dias ?? 42;
 const MEIA_VIDA_RANQ = DADOS.partes.ranqueado?.meiaVida ?? 14;
 const juntar = (itens) => new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(itens);
 
+// O que é counter livre, no "?" do Draft e na folha "Como funciona".
+const textoCountersLivres = () => `Counters livres: quem o inimigo ainda pode escolher e ganha dele por ${CORTE_COUNTER_LIVRE * 100} pontos ou mais neste mapa, entre os que aparecem em ${pct(USO_COUNTER_LIVRE, 0)} ou mais das escolhas. Eles não mudam a ordem: só desempatam quem a conta não separa.`;
+
 // O texto curto de cada "?". texto(q) recebe o botão tocado e devolve as frases: algumas
 // dependem do que o bloco mostra agora (o empate, o "!", o selo "escondido").
 const AJUDA = {
@@ -2283,6 +2287,7 @@ const AJUDA = {
     return [
       `Os que mais sobem a chance do nosso time, pela força no mapa e pelos confrontos com quem o inimigo já pegou. A força pesa quase ${FORCA_VEZES_CONFRONTO} vezes o confronto.`,
       empate && `Empatados: ${minuscula(empate.title)}`,
+      caixa.querySelector('.dm-counters') && textoCountersLivres(),
       caixa.querySelector('.dm-selo[data-selo="escondido"]') && `Escondido: ${minuscula(TEXTO_ESCONDIDO)}`,
     ].filter(Boolean);
   } },
@@ -2333,7 +2338,8 @@ const ASSUNTOS = [
   { chave: 'draft', titulo: 'Draft e teclado', texto: () => [
     'Só no Ranqueado. Do Mítico pra cima a escolha é por turnos, e quem escolhe depois já vê o que o inimigo pegou. O botão "Estou no draft" liga o modo Draft. Basta marcar quem o inimigo pegou, com um toque nos mais escolhidos do mapa ou digitando o nome em "Outro"; bloqueios e o nosso time são opcionais e tiram nomes da lista.',
     `"Melhor agora" mostra os 5 melhores pela força no mapa e pelos confrontos com os inimigos já escolhidos: três à vista e mais dois a um toque. A força é a da tier list, com o uso no mapa: brawler que quase ninguém escolhe precisa de confronto muito bom para subir. A chance mostrada usa só a vitória, porque é a conta que foi conferida com partidas reais; por isso um brawler raro de especialista pode dar mais chance que o 1º da lista. Brawler com poucas partidas no mapa aparece com "pouco jogado aqui": a força dele vem quase toda dos outros mapas do mesmo modo. A força pesa quase ${FORCA_VEZES_CONFRONTO} vezes mais que o confronto, porque foi assim que as duas previram o resultado de 33 mil partidas do Mítico pra cima. Os brawlers do seu time não mudam a lista, porque a dupla quase não rende além da força dos dois.`,
-    'Quando a diferença entre os primeiros da lista é menor que a margem da conta, eles aparecem marcados como empatados, e entre eles vêm antes os seus fortes. Nos empatados aparece também o seu recorde de troféus com ele. "Seu forte" é quem você marcou com "Sei jogar" na folha do brawler ou, sem marcação, quem está no quarto de cima dos seus recordes de troféus. A marcação vale mais que o recorde, porque o recorde mede o troféu e não o ranqueado. "Dos seus fortes" mostra os que ficaram fora dos 5, com quantos pontos de chance o time perde em relação ao melhor que você tem no máximo.',
+    `Enquanto o inimigo tem vaga, cada nome mostra os counters livres que ganham dele: os três piores e quantos sobram. ${textoCountersLivres()} No Pegue, antes de qualquer escolha, cada rosto diz quantos ele tem.`,
+    'Quando a diferença entre os primeiros da lista é menor que a margem da conta, eles aparecem marcados como empatados, e entre eles vêm antes os seus fortes, depois quem tem menos counters livres. Nos empatados aparece também o seu recorde de troféus com ele. "Seu forte" é quem você marcou com "Sei jogar" na folha do brawler ou, sem marcação, quem está no quarto de cima dos seus recordes de troféus. A marcação vale mais que o recorde, porque o recorde mede o troféu e não o ranqueado. "Dos seus fortes" mostra os que ficaram fora dos 5, com quantos pontos de chance o time perde em relação ao melhor que você tem no máximo.',
     '"Chance e alcance" mostra a chance de vitória do nosso time, pela mesma conta. Ela fica quase sempre entre 37% e 64%, porque o draft muda poucos pontos e quem joga decide o resto. A porcentagem é honesta: nas partidas do Mítico pra cima, quando ela dizia 44%, os times ganharam 44%. Mas um time com 46% ganha quase metade das vezes, e jogar bem com o brawler pesa mais que poucos pontos.',
     'Com pelo menos um brawler de cada lado, a leitura por brawler diz quem cada um do nosso time caça e evita, pelos mesmos confrontos; com o nosso time completo, ela vira o "Plano da partida". A tabela compara alcance, vida e recarga dos seis, pelo wiki do Brawl Stars. A linha do maior perigo mostra o inimigo mais forte no mapa e quem ganha dele. No Mítico os confrontos quase não preveem o resultado, então a leitura orienta a partida e não promete vitória.',
     `Com um tank no nosso time (vida de 5.000 ou mais e alcance curto, pelo wiki), os outros tanks da lista ganham o aviso "já temos um tank". A ordem não muda: nas partidas do Mítico pra cima, time com dois tanks fez uns 2 pontos abaixo do esperado, pouco pra ter certeza. Nos modos de objetivo (Pique-Gema, Futebol, Roubo e Zona Estratégica), com um brawler de alcance longo no nosso time (${ALCANCE_LONGO} quadrados ou mais, pelo wiki), os outros de alcance longo ganham o aviso "já temos um de alcance longo". A ordem também não muda: nas partidas do Lendário pra cima, time com dois ou mais deles nesses modos fez uns 1,5 ponto abaixo do esperado. Em Caça-Estrelas e Nocaute isso não acontece, e o aviso não aparece.`,
@@ -2593,6 +2599,23 @@ function motivoDaEscolha({ pos, motivo }) {
   return pos ? `${onde} · forte aqui, mesmo perdendo ${pontos} para ${contra}` : onde;
 }
 
+// Quantas vagas o time inimigo ainda tem: com as 3 marcadas, ninguém mais pode counterar.
+const vagasDoInimigo = () => GRUPOS.eles.max - partida.eles.length;
+// A frase da ordem do empate, no selo e no "?": a mesma regra da desempatar, no draft.mjs.
+const ordemDoEmpate = (vagas) => {
+  const partes = [temForte() && 'os seus fortes', vagas > 0 && 'quem tem menos counters fortes livres'].filter(Boolean);
+  return partes.length ? ` Entre eles, vêm antes ${partes.join(', depois ')}.` : '';
+};
+// O aviso dos counters fortes livres de um brawler (countersLivres): os três piores, com o
+// confronto, e quantos sobram. A linha inteira mostraria 7 no Bolt do Shooting Star (15/12).
+const COUNTERS_A_VISTA = 3;
+function linhaDeCounters(livres) {
+  if (!livres?.length) return '';
+  const resto = livres.length - COUNTERS_A_VISTA;
+  const itens = [...livres.slice(0, COUNTERS_A_VISTA).map(([n, v]) => `${esc(nomePt(n))} ${confrontoComSinal(v)}`), ...(resto > 0 ? [`+${resto}`] : [])];
+  return `<span class="dm-counters">${livres.length === 1 ? 'counter livre' : 'counters livres'}: ${itens.join(' · ')}</span>`;
+}
+
 // chave marca os selos que o "?" de "Melhor agora" explica (empatado e escondido): o title
 // não aparece no toque.
 const selo = (texto, titulo = '', chave = '') =>
@@ -2726,10 +2749,13 @@ const textoMais = (n) => (maisAbertas ? 'Menos opções' : `Mais ${n} ${n === 1 
 // nem todo jogador tem cada brawler.
 function respostaEscolha(m) {
   const fora = foraDoDraft();
-  const { lista, empatados } = comEmpate(recomendar(m, fora, partida.eles), { seuForte, recorde });
+  const vagas = vagasDoInimigo();
+  const recomendados = recomendar(m, fora, partida.eles);
+  const livresDe = new Map(recomendados.map((r) => [r.nome, countersLivres(m, r.nome, fora, vagas)]));
+  const { lista, empatados } = comEmpate(recomendados, { seuForte, recorde, counters: (n) => livresDe.get(n).length });
   const temTank = partida.nos.some(ehTank);
   const temLongo = MODOS_OBJETIVO.has(m.modo) && partida.nos.some(ehLongo);
-  const porQue = `A diferença entre os ${empatados} primeiros é menor que a margem da conta.${temForte() ? ' Entre eles, vêm antes os seus fortes.' : ''}`;
+  const porQue = `A diferença entre os ${empatados} primeiros é menor que a margem da conta.${ordemDoEmpate(vagas)}`;
   const selosDoBrawler = (r) => {
     const b = m.brawlers.find((x) => x.nome === r.nome);
     return (b && escondido(b, m) ? selo('escondido', TEXTO_ESCONDIDO, 'escondido') : '') + (seuForte(r.nome) ? selo('seu forte') : '');
@@ -2742,7 +2768,7 @@ function respostaEscolha(m) {
       + (temTank && ehTank(r.nome) ? selo('já temos um tank') : '')
       + (temLongo && ehLongo(r.nome) ? selo('já temos um de alcance longo') : '');
   };
-  const linha = (r, i) => opcao(r.nome, motivoDaEscolha(r), selos(r, i), i === 0);
+  const linha = (r, i) => opcao(r.nome, motivoDaEscolha(r) + linhaDeCounters(livresDe.get(r.nome)), selos(r, i), i === 0);
   const resto = lista.slice(OPCOES_A_VISTA);
   const opcoes = lista.length
     ? `<ol class="dm-opcoes" id="draftOpcoes">${lista.slice(0, OPCOES_A_VISTA).map(linha).join('')}</ol>${resto.length
