@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COEF_FORCA, COEF_CONFRONTO, FORCA_VEZES_CONFRONTO, SD_SEM_MARGEM, pesoNoDraft, confrontoLido, recomendar, comEmpate, chanceDoTime, leitura, maiorPerigo, quemGanhaDele, compactarTabela, expandirTabela } from './draft.mjs';
+import { COEF_FORCA, COEF_CONFRONTO, FORCA_VEZES_CONFRONTO, SD_SEM_MARGEM, pesoNoDraft, confrontoLido, recomendar, comEmpate, countersLivres, desempatar, chanceDoTime, leitura, maiorPerigo, quemGanhaDele, compactarTabela, expandirTabela } from './draft.mjs';
 
 // Mapa de brinquedo. A ganha de E por uma ponta (+0,01) e perde pela outra (E contra A
 // +0,03, com a força de A de volta): pela conta da nota, A perde de E. B ganha de E e de F
@@ -191,4 +191,55 @@ test('o Draft dá a mesma nota com a tabela remontada', () => {
 // número arredondado precisa ficar acima da razão, ou o "quase" mente.
 test('a força pesa quase FORCA_VEZES_CONFRONTO vezes o confronto', () => {
   assert.ok(COEF_FORCA / COEF_CONFRONTO < FORCA_VEZES_CONFRONTO);
+});
+
+// Counter livre: P fica fora pelo uso (0,5%), R pelo corte (ganha por 2,9 pontos), U por não
+// ter número contra X. T ganha por 3,0 pontos e entra: o corte inclui o próprio valor.
+const livres = {
+  brawlers: [
+    { nome: 'X', uso: 0.1 }, { nome: 'P', uso: 0.005 }, { nome: 'Q', uso: 0.02 },
+    { nome: 'R', uso: 0.02 }, { nome: 'S', uso: 0.02 }, { nome: 'T', uso: 0.02 }, { nome: 'U', uso: 0.02 },
+  ],
+  forca: { X: 0, P: 0, Q: 0, R: 0, S: 0, T: 0, U: 0 },
+  tabela: { P: { X: 0.05 }, Q: { X: 0.04 }, R: { X: 0.029 }, S: { X: 0.06 }, T: { X: 0.03 } },
+};
+
+test('countersLivres lista do pior para o menos ruim, com corte de 3 pontos e uso de 1%', () => {
+  assert.deepEqual(countersLivres(livres, 'X', new Set(), 3), [['S', -0.06], ['Q', -0.04], ['T', -0.03]]);
+});
+
+test('countersLivres ignora quem já foi escolhido ou bloqueado', () => {
+  assert.deepEqual(countersLivres(livres, 'X', new Set(['S']), 3).map(([n]) => n), ['Q', 'T']);
+});
+
+test('countersLivres fica vazio quando o inimigo não tem vaga', () => {
+  assert.deepEqual(countersLivres(livres, 'X', new Set(), 0), []);
+});
+
+test('desempatar: seu forte, depois menos counters livres, depois recorde', () => {
+  const grupo = [{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }, { nome: 'D' }];
+  const counters = (n) => ({ A: 3, B: 1, C: 1, D: 0 }[n]);
+  const recorde = (n) => ({ B: 100, C: 500 }[n] ?? 0);
+  const ordem = desempatar(grupo, { seuForte: (n) => n === 'A', recorde, counters }).map((r) => r.nome);
+  assert.deepEqual(ordem, ['A', 'D', 'C', 'B']);
+  assert.deepEqual(grupo.map((r) => r.nome), ['A', 'B', 'C', 'D']); // não mexe no grupo recebido
+});
+
+test('desempatar sem perfil e sem diferença de counters mantém a ordem de entrada', () => {
+  const grupo = [{ nome: 'A' }, { nome: 'B' }, { nome: 'C' }];
+  const ordem = desempatar(grupo, { seuForte: () => false, recorde: () => 0, counters: () => 2 }).map((r) => r.nome);
+  assert.deepEqual(ordem, ['A', 'B', 'C']);
+});
+
+test('comEmpate usa os counters livres entre o seu forte e o recorde', () => {
+  const lista = [
+    { nome: 'X', nota: 0.1, sd: 0.01 },
+    { nome: 'Y', nota: 0.09, sd: 0.01 },
+    { nome: 'Z', nota: 0.0, sd: 0.01 },
+  ];
+  const counters = (n) => ({ X: 2, Y: 0 }[n] ?? 0);
+  const semForte = comEmpate(lista, { seuForte: () => false, recorde: (n) => (n === 'X' ? 900 : 0), counters });
+  assert.deepEqual(semForte.lista.map((x) => x.nome), ['Y', 'X', 'Z']);
+  const comForte = comEmpate(lista, { seuForte: (n) => n === 'X', recorde: () => 0, counters });
+  assert.deepEqual(comForte.lista.map((x) => x.nome), ['X', 'Y', 'Z']);
 });

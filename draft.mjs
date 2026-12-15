@@ -86,11 +86,40 @@ export function recomendar(m, fora, inimigos, quantos = 5) {
 // Põe o grupo empatado com o 1º na frente: primeiro os fortes da pessoa, depois o maior
 // recorde. Sem perfil nem marcação, fica a ordem da nota. seuForte e recorde vêm da
 // página, que sabe do perfil e do "Sei jogar".
-export function comEmpate(lista, { seuForte, recorde }) {
+export function comEmpate(lista, { seuForte, recorde, counters }) {
   let n = 1;
   while (n < lista.length && lista[0].nota - lista[n].nota < COEF_FORCA * Math.hypot(lista[0].sd, lista[n].sd)) n++;
-  const grupo = lista.slice(0, n).sort((a, b) => seuForte(b.nome) - seuForte(a.nome) || recorde(b.nome) - recorde(a.nome) || b.nota - a.nota);
+  const grupo = desempatar(lista.slice(0, n), { seuForte, recorde, counters });
   return { lista: [...grupo, ...lista.slice(n)], empatados: Math.min(n, lista.length) };
+}
+
+// A ordem dentro de um grupo que a conta não separa: o seu forte, depois quem tem menos
+// counters fortes livres, depois o maior recorde. Empate em tudo mantém a ordem recebida
+// (a da nota), porque o sort é estável. O Pegue do Draft usa a mesma ordem no grupo dele.
+// Os counters ficam depois do "seu forte": a queda de 2,4 pontos com brawler que a pessoa
+// não vinha jogando (teste do brawler difícil, 02/12) passa do que o counter livre custa
+// pela conta da chance (até 1,63 ponto na 1ª escolha, desenho de 15/12).
+export function desempatar(grupo, { seuForte, recorde, counters = () => 0 }) {
+  return [...grupo].sort((a, b) => seuForte(b.nome) - seuForte(a.nome)
+    || counters(a.nome) - counters(b.nome)
+    || recorde(b.nome) - recorde(a.nome));
+}
+
+// Counter forte livre de x: quem o inimigo ainda pode escolher (fora de "fora") e ganha de
+// x por 3 pontos ou mais no confrontoLido, entre os que têm pelo menos 1% de uso no mapa.
+// Com 1,5 ponto, os cinco primeiros de cada mapa teriam 6 counters na mediana, e o aviso
+// diria pouco; com 3, a mediana é 2 (Ranqueado de 15/12, desenho do counter livre). Sem o
+// corte de uso, brawler que quase ninguém joga ali viraria ameaça. Sem vaga no time
+// inimigo, ninguém mais pode counterar. Devolve [nome, confronto], do pior ao menos ruim.
+export const CORTE_COUNTER_LIVRE = 0.03;
+export const USO_COUNTER_LIVRE = 0.01;
+export function countersLivres(m, x, fora, vagas) {
+  if (vagas <= 0) return [];
+  return m.brawlers
+    .filter((b) => b.nome !== x && !fora.has(b.nome) && b.uso >= USO_COUNTER_LIVRE)
+    .map((b) => [b.nome, confrontoLido(m, x, b.nome)])
+    .filter(([, v]) => v != null && v <= -CORTE_COUNTER_LIVRE)
+    .sort((a, b) => a[1] - b[1]);
 }
 
 // Antes das escolhas, quem bloquear: o uso no mapa vezes o quanto o brawler soma pro
