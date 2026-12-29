@@ -17,3 +17,10 @@ worker/.wrangler/
 worker/.dev.vars
 worker/.env
 worker/.env.*
+
+# Dependências da Worker da voz (worker-voz/)
+worker-voz/node_modules/
+worker-voz/.wrangler/
+worker-voz/.dev.vars
+worker-voz/.env
+worker-voz/.env.*

@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "meta-por-mapa-voz",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-01",
+  // Desligado de propósito: o que as pessoas falam não pode ir parar em log.
+  "observability": { "enabled": false },
+  "vars": { "ORIGEM": "https://kaue-magalhaes.github.io" },
+  "ai": { "binding": "AI" },
+  // O id é trocado pelo de verdade quando o banco é criado (wrangler d1 create).
+  "d1_databases": [{ "binding": "DB", "database_name": "meta-por-mapa-voz", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  // 20 pedidos por minuto por IP. É aproximado: a trava do dia mora no banco.
+  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }],
+  // Todo dia às 00:10 UTC apaga o registro com mais de 90 dias.
+  "triggers": { "crons": ["10 0 * * *"] }
+}
