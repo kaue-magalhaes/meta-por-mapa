@@ -7,8 +7,7 @@
   "observability": { "enabled": false },
   "vars": { "ORIGEM": "https://kaue-magalhaes.github.io" },
   "ai": { "binding": "AI" },
-  // O id é trocado pelo de verdade quando o banco é criado (wrangler d1 create).
-  "d1_databases": [{ "binding": "DB", "database_name": "meta-por-mapa-voz", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "meta-por-mapa-voz", "database_id": "3516fdb8-2252-492b-b9ed-8d7c1336e2a3" }],
   // 20 pedidos por minuto por IP. É aproximado: a trava do dia mora no banco.
   "ratelimits": [{ "name": "LIMITE", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }],
   // Todo dia às 00:10 UTC apaga o registro com mais de 90 dias.
