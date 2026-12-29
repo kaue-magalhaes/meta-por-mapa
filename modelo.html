@@ -2319,7 +2319,8 @@ const mesaDaVoz = {
   },
   desfazer() { const saiu = desfazer(); if (saiu) mudouPartida(); return saiu; },
   desmarcar(grupo, nome) { desmarcar(grupo, nome); mudouPartida(); },
-  trocarGrupo(grupo) { partida.marcando = grupo; mudouPartida(); },
+  // O nome que entrou cedo pode ter enchido o grupo antes de a fala acabar: a vez passa adiante.
+  trocarGrupo(grupo) { partida.marcando = grupo; andarVez(); mudouPartida(); },
   retrato: (nome) => retrato(nome, 40, true),
   nomePt,
   registroPermitido: () => vozRegistra,

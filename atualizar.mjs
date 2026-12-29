@@ -377,7 +377,8 @@ async function montarPagina(dados) {
   for (const aviso of avisos) console.warn(`maxNoRanqueado, no config.json: ${aviso}`);
   const { worker, avisos: avisosWorker } = enderecoDaWorker(config.worker);
   for (const aviso of avisosWorker) console.warn(`worker, no config.json: ${aviso}`);
-  const voz = await gravarVoz();
+  // A voz é um extra: se ela falhar, o site sai sem o microfone em vez de não sair.
+  const voz = await gravarVoz().catch((e) => { console.warn(`voz: ficou de fora desta rodada: ${e.message}`); return null; });
   const { principal, trofeu, rotacao } = separarRotacao({ ...dados, maxNoRanqueado, worker, voz }, compactarTabela);
   const jsonPrincipal = JSON.stringify(principal);
   const jsonTrofeu = JSON.stringify(trofeu);

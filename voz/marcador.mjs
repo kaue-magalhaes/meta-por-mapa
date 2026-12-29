@@ -100,7 +100,11 @@ export function criarMarcador({ mesa, tela, registro, interpretar, perguntar, es
     async function marcar(c) {
       const k = `${c.grupo}:${c.nome}`;
       if (fez.includes(k)) return;
-      if (adiantados.has(k) && mesa.partida()[c.grupo].includes(c.nome)) return fez.push(k);
+      if (adiantados.has(k)) {
+        // Entrou cedo e não está mais lá: a pessoa tirou na mão, e o texto final não pode trazer de volta.
+        if (mesa.partida()[c.grupo].includes(c.nome)) fez.push(k);
+        return;
+      }
       const recusa = pelaVoz(() => mesa.marcar(c.nome, elementoDe(c.parte), c.grupo));
       if (recusa) aviso = recusa; else fez.push(k);
       await esperar(ENTRE_NOMES_MS);

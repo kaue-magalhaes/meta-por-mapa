@@ -115,7 +115,11 @@ export function criarOuvido({ aoParcial, aoFinal, aoErro, aoBaixar }) {
       const agora = performance.now();
       quedas = [...quedas.filter((t) => agora - t < 10000), agora];
       if (quedas.length > 12) return parar('O Chrome parou de ouvir. Clique no microfone de novo.');
-      setTimeout(() => { if (minha === vez) escutar(minha, idioma); }, 60);
+      setTimeout(() => {
+        if (minha !== vez) return;
+        // start() lança erro quando o microfone foi tirado: sem isto a voz ficava "ligada" e surda.
+        try { escutar(minha, idioma); } catch { parar('O microfone parou de responder.'); }
+      }, 60);
     };
     // A faixa é a da página: um microfone só. Sem faixa, start() abriria outro.
     r.start(fluxo.getAudioTracks()[0]);
@@ -133,6 +137,7 @@ export function criarOuvido({ aoParcial, aoFinal, aoErro, aoBaixar }) {
         const f = emprestado ?? await navigator.mediaDevices.getUserMedia({ audio: true });
         if (minha !== vez) { if (!emprestado) f.getTracks().forEach((t) => t.stop()); return false; }
         fluxo = f; meu = !emprestado; contexto = new AudioContext(); fimAnterior = performance.now();
+        f.getAudioTracks()[0].addEventListener('ended', () => { if (minha === vez) parar('O microfone parou de responder.'); });
         guardarSom();
         escutar(minha, PT);
         ingles.then((tem) => { if (tem && minha === vez) escutar(minha, EN); });

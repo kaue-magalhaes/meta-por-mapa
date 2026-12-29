@@ -27,6 +27,8 @@ function mesaDeTeste({ whisper = [] } = {}) {
   };
   let p = { id: 1, mapa: 'Hideout', marcando: 'bloqueios', bloqueios: [], eles: [], nos: [] };
   let feitos = [];
+  // Como na página: grupo cheio passa a vez.
+  const andarVez = () => { if (p[p.marcando].length >= MAXIMO[p.marcando]) p.marcando = ['eles', 'nos', 'bloqueios'].find((g) => p[g].length < MAXIMO[g]) ?? p.marcando; };
   const mesa = {
     partida: () => structuredClone(p),
     nomePt: (n) => n,
@@ -35,6 +37,7 @@ function mesaDeTeste({ whisper = [] } = {}) {
       if (p[g].length >= MAXIMO[g]) return 'Cheio.';
       p[g].push(nome);
       feitos.push([g, nome]);
+      andarVez();
       return '';
     },
     desmarcar(g, nome) { p[g] = p[g].filter((n) => n !== nome); feitos = feitos.filter((f) => f[1] !== nome); },
@@ -43,7 +46,7 @@ function mesaDeTeste({ whisper = [] } = {}) {
       if (f) mesa.desmarcar(...f);
       return f && { grupo: f[0], nome: f[1] };
     },
-    trocarGrupo(g) { p.marcando = g; },
+    trocarGrupo(g) { p.marcando = g; andarVez(); },
     nova() { p = { ...p, id: p.id + 1, bloqueios: [], eles: [], nos: [] }; feitos = []; },
   };
   const descansos = [], avisos = [], falas = [], estados = [], perguntas = [];
@@ -182,4 +185,19 @@ test('procura cancelada não deixa a faixa presa em "Procurando o nome…"', asy
     cancelar(t); t.perguntas[0]('O inimigo pegou o Darryl'); await t.andar(100);
     assert.equal(t.descansos.length, 1);
   }
+});
+
+test('nome que entrou cedo e a pessoa tirou na mão não volta com o texto final', async () => {
+  const t = mesaDeTeste();
+  t.marcador.parcial('inimigo pegou Piper'); await t.andar(300);
+  t.mesa.desmarcar('eles', 'Piper');
+  t.falar('inimigo pegou Piper'); await t.andar(1000);
+  assert.deepEqual(t.draft().eles, []);
+});
+
+test('o último nome do grupo, entrando cedo, passa a vez adiante', async () => {
+  const t = mesaDeTeste(); t.mesa.marcar('Bull', null, 'eles'); t.mesa.marcar('Bo', null, 'eles');
+  t.marcador.parcial('inimigo pegou Piper'); await t.andar(300);
+  t.falar('inimigo pegou Piper'); await t.andar(1000);
+  assert.equal(t.mesa.partida().marcando, 'nos');
 });

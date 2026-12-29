@@ -16,7 +16,7 @@ const GRUPO_DA_FRASE = new Map(Object.entries(FRASES).flatMap(([g, fs]) => fs.ma
 const DESFAZ = new Set(['desfaz', 'desfazer', 'desfaca', 'desfez', 'desfais', 'undo']);
 // Palavra comum nunca vira nome parecido.
 const COMUNS = new Set(('a o e os as um uma de do da dos das no na nos em com que foi sao esta ta ai la aqui agora tambem mais ja pra para por eu ele ela '
-  + 'meu cara foram pegar pegava bloquear ainda como pegou pegaram pega escolheu escolheram escolhe time and the with they i we has have picked pick picks took also is are was were on in of team '
+  + 'meu minha cara foram pegar pegava bloquear ainda como pegou pegaram pega escolheu escolheram escolhe time and the with they i we has have picked pick picks took also is are was were on in of team '
   + 'ne mano velho ligado beleza seu seus nossa deus entao tipo ah opa nao pouco errou erro errado errei').split(' '));
 
 // O que o ouvido escreve quando ouve estes nomes. Cresce com os erros vistos no teste.
@@ -250,14 +250,21 @@ export function continuar(interpretar, texto, partes, grupo) {
 }
 
 // O som só sai do computador com um comando claro. "Inimigo" quase só aparece em comando. Estas aqui
-// aparecem em conversa ("eles foram embora", "vou no banheiro") e só contam com um verbo logo depois.
+// aparecem em conversa ("eles foram embora", "peguei um resfriado") e só contam com um verbo ou um nome
+// certo logo depois. Sem isso, "peguei" com um nome que o Chrome não entendeu fica sem ajuda do Whisper:
+// perder esse nome custa menos do que mandar conversa para fora (revisão de 29/12/2026).
 const COMUM_NA_CONVERSA = new Set(['eles', 'they', 'nosso', 'nos te', 'mexe me', 'meu tio', 'meu amigo', 'meu colega',
+  'peguei', 'eu peguei', 'pegamos', 'nos pegamos', 'i picked', 'we picked', 'bloqueei',
   'banheiro', 'ban', 'bans', 'bane', 'bani']);
 const VERBOS = new Set(['pegou', 'pegaram', 'pega', 'pegar', 'escolheu', 'escolheram', 'escolhe', 'bloqueou', 'bloquearam', 'baniu', 'baniram']);
-export function comandoClaro(partes) {
-  return partes.some((x, i) => x.tipo === 'grupo' && (!COMUM_NA_CONVERSA.has(x.texto)
-    || partes.slice(i + 1).flatMap((y) => y.texto.split(' ')).slice(0, 2).some((p) => VERBOS.has(p))));
-}
+const inicioDoComando = (partes) => partes.findIndex((x, i) => {
+  if (x.tipo !== 'grupo') return false;
+  if (!COMUM_NA_CONVERSA.has(x.texto)) return true;
+  const logo = partes.slice(i + 1);
+  return logo.flatMap((y) => y.texto.split(' ')).slice(0, 2).some((p) => VERBOS.has(p))
+    || logo.slice(0, 2).some((y) => y.tipo === 'nome' && y.certeza === 1);
+});
+export const comandoClaro = (partes) => inicioDoComando(partes) >= 0;
 
 // Vai para o Whisper a fala com comando claro em que sobrou um buraco no lugar do nome.
 export function precisaWhisper(partes) {
@@ -266,8 +273,8 @@ export function precisaWhisper(partes) {
   return partes.some((x) => x.tipo === 'nome') ? estranhas > 0 : estranhas <= 2;
 }
 
-// O que o registro pode guardar: a fala a partir da primeira palavra de grupo.
+// O que o registro pode guardar: a fala a partir do comando, sem a conversa que veio antes.
 export function textoDoComando(partes) {
-  const grupo = partes.findIndex((x) => x.tipo === 'grupo');
+  const grupo = inicioDoComando(partes);
   return grupo < 0 ? '' : partes.slice(grupo).map((x) => x.texto).join(' ');
 }

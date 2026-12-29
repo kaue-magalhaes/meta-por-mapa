@@ -98,7 +98,8 @@ página fica em `voz/` e só é baixado quando alguém clica no microfone.
 
 `voz`, no `config.json`, tem o endereço da Worker e `aberta`. Com `aberta: false`, o
 microfone só aparece com `?voz=1` no endereço do site. Com `?voz=completo`, o registro
-daquela aba guarda também as falas sem comando.
+daquela aba guarda também as falas sem comando, se a caixa "Ajudar a melhorar" estiver
+marcada.
 
 Os comandos abaixo rodam dentro de `worker-voz/`:
 

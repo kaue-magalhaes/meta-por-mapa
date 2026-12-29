@@ -121,6 +121,12 @@ test('lote que faria o dia passar de 4 MB devolve 429 e não é gravado', async 
   await deuErro(await chamar('/registro', loteDe(10001), { banco }), 429, 'limite');
   assert.equal(banco.lotes.length, 0);
 });
+test('a trava do registro conta o que é gravado, não o que chegou', async () => {
+  // 1e20 ocupa 4 letras no pedido e 21 no banco.
+  const banco = memoria(), eventos = `[${Array(100).fill('1e20').join()}]`;
+  await chamar('/registro', `{"partida":"a","versao":"b","mapa":"c","eventos":${eventos}}`, { banco });
+  assert.ok(banco.uso['2026-12-29 bytes'] >= banco.lotes[0].eventos.length);
+});
 test('lote com campo a mais, campo do tipo errado ou fora de JSON devolve 400', async () => {
   const banco = memoria();
   for (const corpo of [JSON.stringify({ ...LOTE, nome: 'k a u e' }), JSON.stringify({ ...LOTE, eventos: 'x' }), JSON.stringify({ ...LOTE, partida: 1 }),

@@ -74,9 +74,10 @@ async function registrar(pedido, { banco, agora }) {
   if (grandeDemais(pedido, LOTE_MAXIMO)) throw new Recusa(413, 'grande');
   const corpo = await pedido.text(), bytes = new TextEncoder().encode(corpo).length;
   if (bytes > LOTE_MAXIMO) throw new Recusa(413, 'grande');
-  const lote = lerLote(corpo);
-  if (await banco.somar(diaDe(agora), 'bytes', bytes) > DIA_DE_REGISTRO) throw new Recusa(429, 'limite');
-  await banco.gravar({ ...lote, eventos: JSON.stringify(lote.eventos), recebidoEm: agora.toISOString() });
+  const lote = lerLote(corpo), eventos = JSON.stringify(lote.eventos);
+  // O que vai para o banco pode ser maior que o pedido: 1e20 vira 21 algarismos.
+  if (await banco.somar(diaDe(agora), 'bytes', Math.max(bytes, eventos.length)) > DIA_DE_REGISTRO) throw new Recusa(429, 'limite');
+  await banco.gravar({ ...lote, eventos, recebidoEm: agora.toISOString() });
   return null;
 }
 

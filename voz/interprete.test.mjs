@@ -93,13 +93,19 @@ test('som só sai com comando e buraco', () => {
   assert.equal(precisaWhisper(interpretar('eles pegaram o xyzw')), true);
 });
 test('frase comum com palavra de grupo não manda som', () => {
-  for (const f of ['meu amigo chegou', 'meu tio ligou', 'nosso cachorro', 'eles já foram e pegaram o ônibus']) assert.equal(precisaWhisper(interpretar(f)), false, f);
+  for (const f of ['peguei um resfriado', 'eu peguei covid', 'peguei o ônibus', 'pegamos chuva', 'bloqueei minha ex', 'meu amigo chegou', 'meu tio ligou', 'nosso cachorro', 'eles já foram e pegaram o ônibus']) assert.equal(precisaWhisper(interpretar(f)), false, f);
 });
 test('comando claro: palavra de comando, ou palavra comum com verbo em até duas palavras', () => {
-  for (const f of ['inimigo xyzw', 'bloqueados xyzw', 'meu time xyzw', 'eles já pegaram xyzw', 'eu peguei xyzw', 'nosso amigo pegou xyzw', 'eles bloquearam xyzw']) assert.equal(comandoClaro(interpretar(f)), true, f);
-  for (const f of ['eles', 'nosso xyzw', 'ban xyzw', 'xyzw pegou eles']) assert.equal(comandoClaro(interpretar(f)), false, f);
+  for (const f of ['inimigo xyzw', 'bloqueados xyzw', 'meu time xyzw', 'eles já pegaram xyzw', 'nosso amigo pegou xyzw', 'eles bloquearam xyzw']) assert.equal(comandoClaro(interpretar(f)), true, f);
+  for (const f of ['eles', 'eu peguei xyzw', 'nosso xyzw', 'ban xyzw', 'xyzw pegou eles']) assert.equal(comandoClaro(interpretar(f)), false, f);
 });
 test('o registro começa no comando', () => {
   assert.equal(textoDoComando(interpretar('minha senha é tal o inimigo pegou o Brock')), 'inimigo pegou o brock');
   assert.equal(textoDoComando(interpretar('que legal isso daí')), '');
 });
+test('conversa antes do comando não entra no registro, mesmo com palavra de grupo', () => {
+  assert.equal(textoDoComando(interpretar('eles brigaram feio e o inimigo pegou o Brock')), 'inimigo pegou o brock');
+  assert.equal(textoDoComando(interpretar('meu amigo tá devendo o inimigo pegou o Brock')), 'inimigo pegou o brock');
+  assert.equal(textoDoComando(interpretar('eu peguei covid')), '');
+});
+test('"minha" não é a Mina', () => assert.deepEqual(faz('peguei minha filha na escola').filter((x) => !x.startsWith('?')), []));
