@@ -94,3 +94,21 @@ export function enderecoDaWorker(endereco) {
   if (!https) return { worker: null, avisos: [`${JSON.stringify(endereco)} não é um endereço https; a página esconde o perfil`] };
   return { worker: endereco, avisos: [] };
 }
+
+// A voz do Draft (voz, no config.json): o endereço da Worker da voz e se o microfone já aparece
+// para todos. Com aberta false, só aparece com ?voz=1 no endereço da página. Endereço torto ou
+// sem a chave: a página sai sem microfone. O http só vale para a Worker rodando nesta máquina.
+export function configDaVoz(voz) {
+  if (voz == null) return { voz: null, avisos: [] };
+  const url = typeof voz.worker === 'string' ? URL.parse(voz.worker) : null;
+  const certo = url?.protocol === 'https:' || (url?.protocol === 'http:' && url.hostname === '127.0.0.1');
+  if (!certo) return { voz: null, avisos: [`${JSON.stringify(voz.worker)} não é um endereço https; a página esconde o microfone`] };
+  return { voz: { worker: voz.worker, aberta: voz.aberta === true }, avisos: [] };
+}
+
+// Os módulos da voz vão numa pasta com a versão no nome, para o navegador nunca misturar módulo
+// velho com novo. A pasta anterior fica: a borda do GitHub Pages pode entregar a página de antes
+// por até 10 minutos. pastas: [{ nome, em }], com a hora em que cada uma foi criada.
+export function pastasVelhas(pastas, atual) {
+  return pastas.filter((p) => p.nome !== atual).sort((a, b) => b.em - a.em).slice(1).map((p) => p.nome);
+}

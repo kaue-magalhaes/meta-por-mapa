@@ -30,7 +30,7 @@ async function prepararIdiomas(aoBaixar) {
 
 /**
  * aoParcial(texto): o que se ouviu até agora; ainda pode mudar.
- * aoFinal({ texto, comecou, demora, ingles, som }): a frase pronta. demora é o tempo, em ms, desde que a
+ * aoFinal({ texto, comecou, terminou, demora, ingles, som }): a frase pronta. demora é o tempo, em ms, desde que a
  *   pessoa parou de falar. ingles() dá o que o segundo ouvido escreveu; som() dá o WAV em base64.
  * aoErro(motivo): o ouvido parou e já soltou o microfone.
  */
@@ -78,7 +78,7 @@ export function criarOuvido({ aoParcial, aoFinal, aoErro, aoBaixar }) {
     if (!texto.trim()) return;
     const hz = contexto.sampleRate;
     aoFinal({
-      texto: texto.trim(), comecou: inicio, demora: ultimaVoz ? Math.round(agora - ultimaVoz) : null,
+      texto: texto.trim(), comecou: inicio, terminou: agora, demora: ultimaVoz ? Math.round(agora - ultimaVoz) : null,
       ingles() {
         const ouvido = doIngles.filter((x) => x.t >= inicio - 300).map((x) => x.texto).join(' ').trim();
         doIngles = [];

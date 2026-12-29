@@ -571,6 +571,30 @@ body.em-draft > .pular, body.em-draft > .barra-fixa, body.em-draft > main > :not
 .dm-mesa { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .dm-vagas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .dm-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* A faixa da voz. Tem a mesma altura ligada ou não, para a grade não pular. */
+.dm-voz { --vol: 0; position: relative; display: flex; align-items: center; gap: 14px; height: 68px; padding: 8px 14px 8px 8px; border-radius: 16px; background: var(--cartao); box-shadow: var(--sombra); }
+.dm-voz[hidden] { display: none; }
+.vz-mic { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; border: 1.5px solid var(--linha-forte); }
+.vz-mic svg { width: 24px; height: 24px; }
+.vz-on .vz-mic { border: 0; background: var(--capa); color: #fff; box-shadow: 0 3px 0 color-mix(in oklab, var(--capa) 55%, black), 0 0 0 calc(var(--vol) * 9px) color-mix(in oklab, var(--capa) 30%, transparent); }
+/* A frase ouvida: o grupo vira etiqueta, o nome ganha o rosto, o resto fica apagado. */
+.vz-frase { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px 8px; overflow: hidden; white-space: nowrap; font-size: 1.15rem; }
+.vz-frase > span { flex: none; }
+.vz-p { color: var(--tinta-2); }
+.vz-g { padding: 1px 9px; border-radius: 8px; background: var(--acao); color: var(--acao-tinta); font: 800 .95em/1.5 var(--fonte); font-stretch: 82%; text-transform: uppercase; letter-spacing: .03em; }
+.vz-n { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.vz-n .img, .vz-n .sem-img { width: 32px; height: 32px; border-radius: 22%; box-shadow: 0 2px 0 rgb(0 0 0 / .3); }
+.vz-x { font-weight: 800; text-decoration: underline wavy 2px; text-underline-offset: 5px; }
+.vz-aviso { font-weight: 700; }
+.dm-voz canvas { flex: none; width: 110px; height: 44px; display: none; }
+.vz-on canvas { display: block; }
+.vz-tecla { flex: none; padding: 2px 9px; border: 1.5px solid var(--linha-forte); border-radius: 7px; font: 700 var(--t-pequeno)/1.4 var(--fonte); color: var(--tinta-2); }
+.vz-on .vz-tecla { display: none; }
+.vz-beta { flex: none; font-size: var(--t-pequeno); font-weight: 700; color: var(--tinta-2); }
+.vz-completo { position: absolute; right: 14px; bottom: 100%; padding: 1px 8px; border-radius: 6px 6px 0 0; background: var(--tinta); color: var(--papel-base); font-size: var(--t-pequeno); font-weight: 700; }
+.vz-caixa { display: flex; align-items: center; gap: 10px; margin: 18px 0; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--linha-forte); font-weight: 600; cursor: pointer; }
+@keyframes vz-nao { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -3px 0; } }
+@media (prefers-reduced-motion: no-preference) { .vz-erro .vz-frase { animation: vz-nao .32s; } }
 /* Um grupo de vagas (bloqueios, nosso time, inimigo). O da vez tem a borda amarela, com a
    beirada dura do botão amarelo embaixo, para aparecer também no tema claro. */
 .dm-grupo { min-width: 0; padding: 4px 6px 6px; border: 2px solid transparent; border-radius: 16px; background: var(--cartao); box-shadow: var(--sombra); }
@@ -1063,6 +1087,17 @@ details.mais > summary .seta { margin-left: auto; }
     <div class="dm-corpo">
       <div class="dm-mesa">
         <div class="dm-vagas" id="draftVagas"></div>
+        <!-- A voz, em beta: só aparece no Chrome do computador que ouve português sozinho (mostrarVoz).
+             A frase é desenhada pelo voz/faixa.mjs, baixado no primeiro clique. -->
+        <div class="dm-voz" id="draftVoz" hidden>
+          <button class="vz-mic" id="vozMic" type="button" aria-pressed="false" aria-label="Marcar pela voz" title="Marcar pela voz (Espaço)" aria-keyshortcuts="Space"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+          <div class="vz-frase"><span class="vz-aviso">Falar em vez de digitar</span></div>
+          <canvas aria-hidden="true"></canvas>
+          <kbd class="vz-tecla">Espaço</kbd>
+          <span class="vz-beta">beta</span>
+          <button class="ajuda" type="button" data-folha="folhaVoz" aria-haspopup="dialog" aria-label="Sobre marcar pela voz">?</button>
+          <p class="vz-completo" id="vozCompleto" hidden>Registro completo ligado</p>
+        </div>
         <div class="dm-grade">
           <div class="dm-grade-topo">
             <!-- Para onde vai o próximo toque, ou o que o Enter marca. -->
@@ -1180,6 +1215,20 @@ details.mais > summary .seta { margin-left: auto; }
     </form>
     <!-- Qual perfil vale agora, desenhado por desenharPerfil(). -->
     <div class="perfil-estado" id="perfilEstado" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="folha folha-janela folha-estreita" id="folhaVoz" aria-labelledby="folhaVozTitulo">
+  <div class="folha-topo">
+    <h2 id="folhaVozTitulo" tabindex="-1" autofocus>Marcar pela voz (beta)</h2>
+    <button class="fechar" type="button" data-fechar aria-label="Fechar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="folha-corpo">
+    <p class="perfil-intro">O Chrome baixa os idiomas uma vez, cerca de 120 MB. Quando ele não entende um nome, o som daquela frase vai para a Cloudflare e não fica guardado.</p>
+    <label class="caixa vz-caixa"><input type="checkbox" id="vozRegistro"> Ajudar a melhorar: guardar o texto dos comandos, sem áudio, por 90 dias</label>
+    <button class="botao-sec" type="button" id="vozLigar">Ligar o microfone</button>
   </div>
 </dialog>
 
@@ -1915,9 +1964,13 @@ const draftAberto = () => !modoDraft.hidden;
 // Se o grupo (o da vez, quando não vem outro) já não tem vaga.
 const cheio = (grupo = partida.marcando) => partida[grupo].length >= GRUPOS[grupo].max;
 
+// O grupo da partida em que o brawler já está, ou undefined.
+const ondeEsta = (nome) => Object.keys(GRUPOS).find((g) => partida[g].includes(nome));
+
 // O nome vai pro grupo (o da vez, quando não vem outro), enquanto ele tem vaga.
+// Quem já está na partida não entra de novo, nem em outro grupo.
 function marcar(nome, grupo = partida.marcando) {
-  if (cheio(grupo)) return false;
+  if (cheio(grupo) || ondeEsta(nome)) return false;
   mudar(grupo, nome, true);
   partida.feitos.push({ grupo, nome });
   andarVez();
@@ -1946,10 +1999,13 @@ function desfazer() {
   return ultimo;
 }
 
+// Muda a cada partida nova: é como a voz sabe que a resposta que esperava era de outra partida.
+let numeroDaPartida = 1;
 // Outra partida, no mesmo mapa ou em outro: tudo do zero, com o campo vazio e a resposta
 // da vez fechada ("Mais 2 opções" e "Chance e alcance").
 function novaPartida(mapa) {
   partida = partidaVazia(mapa);
+  numeroDaPartida++;
   salvarPartida();
   caixaDraft.value = '';
   maisAbertas = false;
@@ -2027,7 +2083,7 @@ function fraseDaGrade(m, texto, nomes) {
   if (nomes.length) return `Enter marca ${nomePt(nomes[0])}.`;
   // Quem a busca não acha livre pode já estar marcado: aí a frase diz onde.
   const [marcado] = acharNomes(texto, m, new Set());
-  const onde = marcado && Object.keys(GRUPOS).find((g) => partida[g].includes(marcado));
+  const onde = marcado && ondeEsta(marcado);
   return onde ? `${nomePt(marcado)} já está ${NA_PARTIDA[onde]}.` : 'Nenhum brawler livre com esse nome.';
 }
 
@@ -2168,6 +2224,7 @@ function abrirDraft() {
 
 function fecharDraft() {
   if (!draftAberto()) return;
+  desligarVoz();
   fecharBalao();
   modoDraft.hidden = true;
   document.body.classList.remove('em-draft');
@@ -2228,6 +2285,94 @@ const TECLAS_GRUPO = Object.entries(GRUPO_DA_TECLA).map(([tecla, g]) => [tecla, 
 const TECLAS_OUTRAS = [['Enter', 'marca o primeiro achado'], ['Backspace', 'desfaz'], ['Esc', 'limpa o campo ou sai']];
 document.getElementById('draftTeclas').innerHTML = [...TECLAS_GRUPO, ...TECLAS_OUTRAS]
   .map(([tecla, faz]) => `<span><kbd>${tecla}</kbd>${faz}</span>`).join('');
+
+// ---------- A voz do Draft, em beta ----------
+// Aqui ficam só o microfone, a folha de aviso e a mesa, o que a voz pode fazer com o Draft. O resto
+// são os módulos da pasta voz/, baixados no primeiro clique. Desenho e motivos em
+// ~/.claude/spec/brawl-meta/ferramenta-meta/2026-12-29-desenho-voz-no-site.md.
+const faixaDaVoz = document.getElementById('draftVoz');
+// ?voz=1 mostra o microfone antes de ele ser de todos. ?voz=completo também registra o texto das
+// falas sem comando, só nesta aba: é para o Kauê achar palavra de comando mal ouvida.
+const vozNoEndereco = new URLSearchParams(location.search).get('voz');
+const vozCompleta = vozNoEndereco === 'completo';
+// O armazenamento pode estar bloqueado: o que a pessoa escolheu vale na memória até ela sair.
+let vozAvisada = guardar.ler('voz:avisado', false) === true;
+let vozRegistra = guardar.ler('voz:registro', false) === true;
+let voz = null;
+let pedidoDaVoz = 0;
+
+const mesaDaVoz = {
+  nomes: DADOS.brawlers.map((nome) => ({ nome, formas: [nome, nomePt(nome)] })),
+  versao: DADOS.voz?.pasta.replace('voz-', ''),
+  worker: DADOS.voz?.worker,
+  completo: vozCompleta,
+  partida: () => ({ id: numeroDaPartida, mapa: partida.mapa, marcando: partida.marcando, bloqueios: [...partida.bloqueios], eles: [...partida.eles], nos: [...partida.nos] }),
+  // Devolve '' ou o motivo da recusa. O que a pessoa digitava na busca continua lá.
+  marcar(nome, origem, grupo) {
+    const onde = ondeEsta(nome);
+    if (onde) return `${nomePt(nome)} já está ${NA_PARTIDA[onde]}.`;
+    if (cheio(grupo)) return GRUPOS[grupo].cheio;
+    const digitado = caixaDraft.value;
+    marcarNoDraft(nome, origem, grupo);
+    if (digitado) { caixaDraft.value = digitado; desenharGrade(atual); }
+    return '';
+  },
+  desfazer() { const saiu = desfazer(); if (saiu) mudouPartida(); return saiu; },
+  desmarcar(grupo, nome) { desmarcar(grupo, nome); mudouPartida(); },
+  trocarGrupo(grupo) { partida.marcando = grupo; mudouPartida(); },
+  retrato: (nome) => retrato(nome, 40, true),
+  nomePt,
+  registroPermitido: () => vozRegistra,
+  avisar,
+};
+
+// O reconhecimento que roda no computador só existe no Chrome, e nem todo Chrome tem o português.
+async function mostrarVoz() {
+  if (!DADOS.voz || !(DADOS.voz.aberta || vozNoEndereco === '1' || vozCompleta) || navigator.userAgentData?.mobile) return;
+  try {
+    faixaDaVoz.hidden = await SpeechRecognition.available({ langs: ['pt-BR'], processLocally: true }) === 'unavailable';
+  } catch {}
+}
+const desligarVoz = () => { pedidoDaVoz++; voz?.desligar(); };
+async function alternarVoz() {
+  if (!vozAvisada) return abrirFolha('folhaVoz');
+  const meu = ++pedidoDaVoz;
+  try {
+    voz ??= (await import(`./${DADOS.voz.pasta}/faixa.mjs`)).abrirVoz(mesaDaVoz, faixaDaVoz);
+  } catch {
+    // Página aberta há horas: os módulos daquela versão já saíram do ar.
+    faixaDaVoz.querySelector('.vz-frase').innerHTML = '<span class="vz-aviso">Não deu para carregar a voz. Recarregue a página.</span>';
+    return avisar('Não deu para carregar a voz. Recarregue a página.');
+  }
+  if (meu === pedidoDaVoz && draftAberto()) voz.alternar();
+}
+function mostrarRegistro() {
+  document.getElementById('vozRegistro').checked = vozRegistra;
+  document.getElementById('vozCompleto').hidden = !(vozCompleta && vozRegistra);
+}
+document.getElementById('vozMic').addEventListener('click', () => { alternarVoz(); if (vozAvisada) focoNaMesa('#vozMic'); });
+document.getElementById('vozLigar').addEventListener('click', () => {
+  vozAvisada = true;
+  guardar.gravar('voz:avisado', true);
+  fecharFolha();
+  if (document.getElementById('vozMic').getAttribute('aria-pressed') !== 'true') alternarVoz();
+  focoNaMesa('#vozMic');
+});
+document.getElementById('vozRegistro').addEventListener('change', (e) => {
+  vozRegistra = e.target.checked;
+  guardar.gravar('voz:registro', vozRegistra);
+  mostrarRegistro();
+});
+// Espaço liga e desliga, menos com texto na busca, com uma folha aberta ou com o foco num botão ou link.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== ' ' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+  if (faixaDaVoz.hidden || !draftAberto() || document.querySelector('dialog[open]')) return;
+  if (e.target === caixaDraft ? caixaDraft.value : e.target.closest?.('button, a, input, textarea')) return;
+  e.preventDefault();
+  alternarVoz();
+});
+mostrarRegistro();
+mostrarVoz();
 
 // ---------- Explicações: o "?" de cada bloco e a folha "Como funciona" ----------
 // Cada bloco tem um "?" (ajuda) que abre no próprio lugar uma ou duas frases de AJUDA, e o
@@ -3176,6 +3321,7 @@ function desenharPerfil() {
 
 function selecionar(m, mexerNoHash = true) {
   if (!m) return;
+  if (m !== atual) desligarVoz();
   // Abrir outro mapa do ranqueado começa outra partida. Mapa do troféu não tem partida e não mexe nela.
   if (m.parte === 'ranqueado' && m.mapa !== partida.mapa) novaPartida(m.mapa);
   atual = m;

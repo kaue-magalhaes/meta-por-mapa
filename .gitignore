@@ -20,6 +20,7 @@ worker/.env.*
 
 # Dependências da Worker da voz (worker-voz/)
 worker-voz/node_modules/
+worker-voz/falas.jsonl
 worker-voz/.wrangler/
 worker-voz/.dev.vars
 worker-voz/.env

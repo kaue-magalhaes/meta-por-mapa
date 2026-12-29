@@ -21,14 +21,14 @@
 //   --limite  processa só os N primeiros mapas de cada parte, pra testar rápido
 // Sem argumento, vale o que está em config.json e as duas partes são geradas.
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { nomeBonito, gruposDeMapas, DIAS_PERIODO, especiaisNoAr } from './calculo.mjs';
 import { atributosDaSemana } from './wiki.mjs';
 import { atualizarNomesEImagens } from './imagens.mjs';
 import { compactarTabela } from './draft.mjs';
-import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker } from './publicacao.mjs';
+import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker, configDaVoz, pastasVelhas } from './publicacao.mjs';
 import { MIN_PARTIDAS, FAIXA_TROFEU, DIAS_MAPA, ORDEM_RANQUEADO, ehShowdown, deveColetar, mapasDoRanqueado, montarRanqueado, mapasDoTrofeu, montarTrofeu } from './montagem.mjs';
 
 const dir = new URL('.', import.meta.url);
@@ -377,7 +377,8 @@ async function montarPagina(dados) {
   for (const aviso of avisos) console.warn(`maxNoRanqueado, no config.json: ${aviso}`);
   const { worker, avisos: avisosWorker } = enderecoDaWorker(config.worker);
   for (const aviso of avisosWorker) console.warn(`worker, no config.json: ${aviso}`);
-  const { principal, trofeu, rotacao } = separarRotacao({ ...dados, maxNoRanqueado, worker }, compactarTabela);
+  const voz = await gravarVoz();
+  const { principal, trofeu, rotacao } = separarRotacao({ ...dados, maxNoRanqueado, worker, voz }, compactarTabela);
   const jsonPrincipal = JSON.stringify(principal);
   const jsonTrofeu = JSON.stringify(trofeu);
   const versao = versaoDe(jsonPrincipal, jsonTrofeu);
@@ -398,6 +399,24 @@ async function montarPagina(dados) {
   await writeFile(new URL('site/dados-trofeu.js', dir), `trofeuChegou(${lerDepois(jsonTrofeu)}, ${JSON.stringify(versao)});\n`);
   const estado = montarEstado({ publicadoEm: new Date().toISOString(), partes: dados.partes, versao, versaoEm: em, rotacao });
   await writeFile(new URL('site/estado.json', dir), JSON.stringify(estado));
+}
+
+// Os módulos da voz do Draft vão como estão, numa pasta com a versão deles no nome. A página
+// só os baixa quando alguém clica no microfone. Devolve o que o dados.js leva, ou null.
+const MODULOS_DA_VOZ = ['faixa.mjs', 'interprete.mjs', 'marcador.mjs', 'ouvido.mjs', 'registro.mjs', 'som.mjs'];
+async function gravarVoz() {
+  const { voz, avisos } = configDaVoz(config.voz);
+  for (const aviso of avisos) console.warn(`voz, no config.json: ${aviso}`);
+  if (!voz) return null;
+  const textos = await Promise.all(MODULOS_DA_VOZ.map((f) => readFile(new URL(`voz/${f}`, dir), 'utf8')));
+  const pasta = `voz-${versaoDe(...textos)}`;
+  const site = new URL('site/', dir);
+  await mkdir(new URL(`${pasta}/`, site), { recursive: true });
+  await Promise.all(MODULOS_DA_VOZ.map((f, i) => writeFile(new URL(`${pasta}/${f}`, site), textos[i])));
+  const nomes = (await readdir(site)).filter((n) => /^voz-[0-9a-f]{12}$/.test(n));
+  const pastas = await Promise.all(nomes.map(async (nome) => ({ nome, em: (await stat(new URL(nome, site))).mtimeMs })));
+  for (const velha of pastasVelhas(pastas, pasta)) await rm(new URL(velha, site), { recursive: true });
+  return { ...voz, pasta };
 }
 
 // --so-pagina refaz o site/index.html com o dados.json que já existe, sem pedido ao BTN

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker } from './publicacao.mjs';
+import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker, configDaVoz, pastasVelhas } from './publicacao.mjs';
 
 const mapa = (modo, nome, extra = {}) => ({ modo, mapa: nome, brawlers: [{ nome: 'Shelly' }], ...extra });
 
@@ -102,4 +102,27 @@ test('enderecoDaWorker leva o endereço https do config.json e recusa o torto se
     assert.equal(worker, null);
     assert.equal(avisos.length, 1);
   }
+});
+
+test('configDaVoz leva o endereço e se a voz já é de todos', () => {
+  const worker = 'https://voz.exemplo.workers.dev';
+  assert.deepEqual(configDaVoz({ worker, aberta: true }), { voz: { worker, aberta: true }, avisos: [] });
+  // Sem dizer, fica escondida: só aparece com ?voz=1. Texto "true" também não abre.
+  assert.deepEqual(configDaVoz({ worker }).voz, { worker, aberta: false });
+  assert.deepEqual(configDaVoz({ worker, aberta: 'true' }).voz, { worker, aberta: false });
+  // O teste na própria máquina usa a Worker local.
+  assert.deepEqual(configDaVoz({ worker: 'http://127.0.0.1:8799' }), { voz: { worker: 'http://127.0.0.1:8799', aberta: false }, avisos: [] });
+  assert.deepEqual(configDaVoz(undefined), { voz: null, avisos: [] });
+  for (const torto of ['http://voz.exemplo.dev', 'http://127.0.0.1.exemplo.dev', undefined, 42]) {
+    const r = configDaVoz({ worker: torto, aberta: true });
+    assert.equal(r.voz, null); assert.equal(r.avisos.length, 1);
+  }
+});
+
+test('pastasVelhas deixa a versão no ar e a anterior', () => {
+  const pastas = [{ nome: 'voz-c', em: 3 }, { nome: 'voz-a', em: 1 }, { nome: 'voz-b', em: 2 }];
+  assert.deepEqual(pastasVelhas(pastas, 'voz-c'), ['voz-a']);
+  // Voltou para uma versão antiga: a que estava no ar até agora é a anterior.
+  assert.deepEqual(pastasVelhas(pastas, 'voz-a'), ['voz-b']);
+  assert.deepEqual(pastasVelhas([{ nome: 'voz-a', em: 1 }], 'voz-a'), []);
 });

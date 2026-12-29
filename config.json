@@ -1,5 +1,6 @@
 {
   "worker": "https://meta-por-mapa-perfil.kaue-magalhaes.workers.dev",
+  "voz": { "worker": "https://meta-por-mapa-voz.kaue-magalhaes.workers.dev", "aberta": false },
   "rank": 16,
   "blocos": 2,
   "maxNoRanqueado": {

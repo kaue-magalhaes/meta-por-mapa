@@ -88,3 +88,49 @@ falar com o jogo", procure no log a linha `ATENÇÃO`: a chave ou o IP do proxy 
 A Worker leva junto o `perfil.mjs` e, por ele, o `nomeBonito` de `calculo.mjs`. O timer
 só republica a página, nunca a Worker. Se o `nomeBonito` mudar, rode o deploy da Worker
 de novo; sem isso, os nomes que ela devolve deixam de bater com os da página.
+
+## Voz do Draft (beta)
+
+No Chrome do computador, a pessoa marca o Draft falando ("bloqueados Bibi e Emz"). O
+Chrome ouve na própria máquina. Só a frase com um nome que ele não entendeu vai para o
+Whisper, um reconhecedor de voz da Cloudflare, pela Worker em `worker-voz/`. O código da
+página fica em `voz/` e só é baixado quando alguém clica no microfone.
+
+`voz`, no `config.json`, tem o endereço da Worker e `aberta`. Com `aberta: false`, o
+microfone só aparece com `?voz=1` no endereço do site. Com `?voz=completo`, o registro
+daquela aba guarda também as falas sem comando.
+
+Os comandos abaixo rodam dentro de `worker-voz/`:
+
+```bash
+npm install                      # uma vez
+npm run dev                      # Worker nesta máquina, para a página em 127.0.0.1:8765
+npx wrangler deploy              # publica a Worker; o timer nunca faz isso
+npx wrangler d1 execute meta-por-mapa-voz --remote --file esquema.sql   # cria as tabelas
+```
+
+Para parar a voz:
+
+- **Pausar na hora, sem publicar:** `npx wrangler d1 execute meta-por-mapa-voz --remote
+  --command "UPDATE ajustes SET valor = 0 WHERE chave = 'ligada'"`. O próximo clique no
+  microfone mostra "A voz está em pausa". Com `valor = 1` ela volta.
+- **Tirar o microfone do site:** apague `voz` do `config.json`. Vale na publicação seguinte.
+- **Tirar a Worker do ar:** `npx wrangler delete`. É a saída se alguém abusar dela, porque
+  os 100.000 pedidos grátis por dia são da conta inteira, junto com a do perfil. A voz
+  continua só com o Chrome.
+
+O gasto do dia fica na tabela `uso`: acima de 9.000 segundos de fala, a Worker para de
+chamar o Whisper até as 21h de Brasília. O registro dos erros, só em texto e só de quem
+marcou a caixa, fica na tabela `lotes` por 90 dias. Para ler:
+
+```bash
+npx wrangler d1 execute meta-por-mapa-voz --remote --json --command "SELECT * FROM lotes" | node -e 'for (const l of JSON.parse(require("fs").readFileSync(0))[0].results) console.log(JSON.stringify(l))' > falas.jsonl
+```
+
+Mudou uma regra em `voz/interprete.mjs`? Antes de publicar, compare com a versão velha
+em todas as falas registradas. Nenhuma fala que dava certo pode piorar:
+
+```bash
+git show HEAD:voz/interprete.mjs > /tmp/velho.mjs
+node voz/replay.mjs /tmp/velho.mjs worker-voz/falas.jsonl
+```

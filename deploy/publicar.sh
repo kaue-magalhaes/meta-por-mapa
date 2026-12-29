@@ -22,6 +22,10 @@ trap 'rm -rf "$tmp"' EXIT
 cp site/index.html site/dados.js site/dados-trofeu.js site/estado.json "$tmp/"
 # Sem a pasta (a primeira rodada sem rede), a página sai com as iniciais no lugar das imagens.
 if [ -d site/img ]; then cp -r site/img "$tmp/"; fi
+# Os módulos da voz do Draft. Sem a voz no config.json, não há pasta nenhuma.
+for pasta in site/voz-*/; do
+  if [ -d "$pasta" ]; then cp -r "$pasta" "$tmp/"; fi
+done
 touch "$tmp/.nojekyll"
 git -C "$tmp" init -q -b gh-pages
 git -C "$tmp" add -A
