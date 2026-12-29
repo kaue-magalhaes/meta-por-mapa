@@ -30,6 +30,7 @@ async function prepararIdiomas(aoBaixar) {
 
 /**
  * aoParcial(texto): o que se ouviu até agora; ainda pode mudar.
+ * aoFinal: chega uma vez por frase, com texto vazio quando o Chrome desiste dela.
  * aoFinal({ texto, comecou, terminou, demora, ingles, som }): a frase pronta. demora é o tempo, em ms, desde que a
  *   pessoa parou de falar. ingles() dá o que o segundo ouvido escreveu; som() dá o WAV em base64.
  * aoErro(motivo): o ouvido parou e já soltou o microfone.
@@ -75,7 +76,6 @@ export function criarOuvido({ aoParcial, aoFinal, aoErro, aoBaixar }) {
   function terminou(texto) {
     const agora = performance.now(), inicio = comecou || agora, de = Math.max(fimAnterior, inicio - ANTES_MS);
     comecou = 0; fimAnterior = agora;
-    if (!texto.trim()) return;
     const hz = contexto.sampleRate;
     aoFinal({
       texto: texto.trim(), comecou: inicio, terminou: agora, demora: ultimaVoz ? Math.round(agora - ultimaVoz) : null,
@@ -111,6 +111,7 @@ export function criarOuvido({ aoParcial, aoFinal, aoErro, aoBaixar }) {
     r.onend = () => {
       abertos.delete(r);
       if (minha !== vez || acabou) return;
+      if (!segundo && comecou) terminou('');
       const agora = performance.now();
       quedas = [...quedas.filter((t) => agora - t < 10000), agora];
       if (quedas.length > 12) return parar('O Chrome parou de ouvir. Clique no microfone de novo.');

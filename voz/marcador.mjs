@@ -72,6 +72,8 @@ export function criarMarcador({ mesa, tela, registro, interpretar, perguntar, es
   async function final(fala) {
     const { texto, demora } = fala, jogo = mesa.partida().id, adiantados = cedo;
     cedo = new Map(); parados = new Map();
+    // O Chrome desistiu da frase. Quem já entrou fica: não há texto final para discordar.
+    if (!texto) { cena++; return tela.descansar(); }
     const doPortugues = interpretar(texto), tem = (tipo) => doPortugues.some((x) => x.tipo === tipo);
     if (tem('grupo') && (tem('desconhecido') || !tem('nome'))) await esperar(ESPERA_INGLES_MS);
     if (!vale(jogo)) return;
@@ -82,6 +84,8 @@ export function criarMarcador({ mesa, tela, registro, interpretar, perguntar, es
     for (const [k, c] of adiantados) if (!confirmados.has(k) && mesa.partida()[c.grupo].includes(c.nome)) pelaVoz(() => mesa.desmarcar(c.grupo, c.nome));
 
     const minha = ++cena, naFrente = () => minha === cena && ligado;
+    // A fala perdeu a vez: outra partida começou ou a pessoa corrigiu no meio. A voz desligada já limpou a faixa.
+    const largar = () => { if (naFrente()) tela.descansar(); };
     const descansar = async (ms) => { await esperar(ms); if (naFrente()) tela.descansar(); };
     if (!fazer.length && !buraco) {
       // Fala que não virou nada também aparece: sumir calada deixava a pessoa sem saber se foi ouvida.
@@ -102,7 +106,7 @@ export function criarMarcador({ mesa, tela, registro, interpretar, perguntar, es
       await esperar(ENTRE_NOMES_MS);
     }
     for (const c of fazer) {
-      if (!vale(jogo)) return;
+      if (!vale(jogo)) return largar();
       if (c.faz === 'grupo') mesa.trocarGrupo(c.grupo);
       if (c.faz === 'marca') await marcar(c);
       if (c.faz === 'naoAchei') faltou = `Não achei “${c.texto}”.`;
@@ -118,16 +122,19 @@ export function criarMarcador({ mesa, tela, registro, interpretar, perguntar, es
       const antes = usados(), desfeitasAntes = desfeitas;
       if (naFrente()) tela.aviso('Procurando o nome…');
       whisper = await pedido;
-      if (!vale(jogo)) return;
+      if (!vale(jogo)) return largar();
       // Quem disse "desfaz" ou tirou um nome na mão durante a espera está corrigindo: a resposta atrasada não vale.
-      if (desfeitas !== desfeitasAntes || [...antes].some((n) => !usados().has(n))) return registro.fala({ texto, ingles, whisper: whisper.texto, fez, procurou: true, ms: whisper.ms });
+      if (desfeitas !== desfeitasAntes || [...antes].some((n) => !usados().has(n))) {
+        registro.fala({ texto, ingles, whisper: whisper.texto, fez, procurou: true, ms: whisper.ms });
+        return largar();
+      }
       const doWhisper = whisper.texto ? comGrupoDe(partes, interpretar(whisper.texto)) : [];
       const trouxe = doWhisper.some((x) => x.tipo === 'nome' && !usados().has(x.nome));
       const lidas = trouxe ? doWhisper : desempatar(partes, usados(), true);
       const novos = comandos(lidas, mesa.partida().marcando).filter((c) => c.faz === 'marca' && c.parte.certeza >= CERTEZA_DO_WHISPER && !usados().has(c.nome));
       const jaTinha = fez.length;
       if (naFrente()) elementoDe = tela.frase(novos.length ? lidas : partes);
-      for (const c of novos) { if (!vale(jogo)) return; await marcar(c); }
+      for (const c of novos) { if (!vale(jogo)) return largar(); await marcar(c); }
       if (fez.length > jaTinha) faltou = ''; else faltou ||= 'Não achei o nome.';
     }
     registro.fala({ texto, ingles, whisper: whisper?.texto, grupo: herdado, fez, procurou: buraco, ms: whisper ? whisper.ms : demora });

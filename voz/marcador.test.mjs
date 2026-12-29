@@ -46,8 +46,8 @@ function mesaDeTeste({ whisper = [] } = {}) {
     trocarGrupo(g) { p.marcando = g; },
     nova() { p = { ...p, id: p.id + 1, bloqueios: [], eles: [], nos: [] }; feitos = []; },
   };
-  const avisos = [], falas = [], estados = [], perguntas = [];
-  const tela = { frase: () => () => null, aviso: (t, erro) => avisos.push(erro ? `! ${t}` : t), ouvi: (t) => avisos.push(`ouvi ${t}`), descansar() {} };
+  const descansos = [], avisos = [], falas = [], estados = [], perguntas = [];
+  const tela = { frase: () => () => null, aviso: (t, erro) => avisos.push(erro ? `! ${t}` : t), ouvi: (t) => avisos.push(`ouvi ${t}`), descansar: () => descansos.push(1) };
   const registro = { fala: (f) => falas.push(f), estado: (x, o) => estados.push([x, o]) };
   const marcador = criarMarcador({
     mesa, tela, registro, interpretar,
@@ -59,7 +59,7 @@ function mesaDeTeste({ whisper = [] } = {}) {
     }),
   });
   const falar = (texto, ingles = '') => { marcador.final({ texto, comecou: agora, terminou: agora, demora: 500, ingles: () => ingles, som: async () => 'wav' }); };
-  return { mesa, marcador, avisos, falas, estados, perguntas, andar, falar, draft: () => ({ bloqueios: p.bloqueios, eles: p.eles, nos: p.nos }) };
+  return { mesa, marcador, descansos, avisos, falas, estados, perguntas, andar, falar, draft: () => ({ bloqueios: p.bloqueios, eles: p.eles, nos: p.nos }) };
 }
 
 test('três nomes numa fala entram os três, e "desfaz" tira só o último', async () => {
@@ -163,4 +163,23 @@ test('toda marcação da voz chega ao registro como da voz', async () => {
   const t = mesaDeTeste(); t.falar('inimigo Piper'); await t.andar(1000);
   const marcou = t.estados.find(([p]) => p.eles.includes('Piper'));
   assert.deepEqual(marcou[1], { daVoz: true });
+});
+
+test('frase que o Chrome encerra sem texto deixa quem já entrou e limpa a faixa', async () => {
+  const t = mesaDeTeste();
+  t.marcador.parcial('inimigo pegou Piper'); await t.andar(300);
+  t.falar(''); await t.andar(100);
+  assert.equal(t.descansos.length, 1);
+  assert.deepEqual(t.falas, []);
+  t.falar('meu time pegou Bull'); await t.andar(1000);
+  assert.deepEqual(t.draft(), { bloqueios: [], eles: ['Piper'], nos: ['Bull'] });
+});
+
+test('procura cancelada não deixa a faixa presa em "Procurando o nome…"', async () => {
+  for (const cancelar of [(t) => t.mesa.nova(), (t) => t.mesa.desmarcar('bloqueios', 'Bibi')]) {
+    const t = mesaDeTeste(); t.mesa.marcar('Bibi', null, 'bloqueios');
+    t.falar('o inimigo pegou o xyzw'); await t.andar(300);
+    cancelar(t); t.perguntas[0]('O inimigo pegou o Darryl'); await t.andar(100);
+    assert.equal(t.descansos.length, 1);
+  }
 });
