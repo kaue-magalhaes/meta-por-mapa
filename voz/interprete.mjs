@@ -37,9 +37,9 @@ export const APELIDOS = {
 // comuns ("tu", "pai", "isto"), por isso só valem depois de uma palavra de grupo.
 export const OUVIDOS = {
   Byron: ['bairro', 'baiao'], Bea: ['bia'], Berry: ['barry', 'barril'], Squeak: ['speak'], Stu: ['tu', 'e tu', 'isto', 'estudo'], Gale: ['gay'], Crow: ['curvo'], Pam: ['pan'],
-  Lou: ['low', 'lowe'], Shade: ['cheio', 'cheio de'], Emz: ['exames', 'mc', 'mz', 'amis', 'emsi', 'emzy', 'emes'], Eve: ['eevee', 'iv'], Lumi: ['lame'], Kenji: ['cange'],
+  Lou: ['low', 'lowe'], Shade: ['cheio', 'cheio de'], Emz: ['exames', 'mc', 'mz', 'amis', 'emsi', 'emzy', 'emes', 'emzzy', 'emise', 'oms'], Eve: ['eevee', 'iv', 'ivi', 'ivy', 'yv'], Lumi: ['lame'], Kenji: ['cange'],
   Kaze: ['case', 'casey'], Mortis: ['morte', 'mortes'], Leon: ['liam', 'ali um'], Pearl: ['piu', 'pio', 'pure', 'peel'], Sprout: ['fraude', 'e fraude', 'scrot'],
-  'Mr. P': ['mister pie', 'mr pi', 'mr bean', 'mister bean', 'mr pee', 'mister pee'], Gus: ['gulls', 'das'], Belle: ['belly'], Finx: ['finn', 'finks'], Meg: ['mag', 'mac', 'maggie', 'meggy'], Piper: ['pai', 'pais'], Edgar: ['edigas', 'etica'], Tick: ['tique', 'tic'],
+  'Mr. P': ['mister pie', 'mr pi', 'mr bean', 'mister bean', 'mr pee', 'mister pee'], Gus: ['gulls', 'das'], Belle: ['belly', 'betty'], Finx: ['finn', 'finks', 'fix'], Meg: ['mag', 'mac', 'maggie', 'meggy'], Piper: ['pai', 'pais'], Edgar: ['edigas', 'etica'], Tick: ['tique', 'tic'],
   // "burro" fica de fora de propósito: o Chrome escreveu isso para Bo (28/12) e para Bull (29/12).
   // Sem dono, a palavra vira buraco e quem decide é o Whisper.
   Bo: ['bolo', 'bor', 'boi', 'boa'],
@@ -52,28 +52,30 @@ export const OUVIDOS = {
   Amber: ['ember', 'embi'],
   Surge: ['edson'],
   Bull: ['bu', 'buu', 'boo', 'bul', 'buul', 'bule', 'umbu'],
-  Mandy: ['mente', 'mint', 'mange', 'mendes'],
+  Mandy: ['mente', 'mint', 'mange', 'mendes', 'mendy'],
   Trunk: ['tanque', 'tronco'],
   Carl: ['call', 'caule'],
   Lily: ['li'],
   Doug: ['dog', 'douke'],
   Sirius: ['cilios', 'sitios'],
-  Gray: ['gree'],
+  Gray: ['gree', 'green'],
   Maisie: ['maze', 'mes'],
   Pierce: ['pulse', 'piercing', 'purse'],
-  Glowy: ['glow'],
+  Glowy: ['glow', 'glow ui'],
   Meeple: ['mipou', 'mipo', 'me pou'],
   Clancy: ['clean se', 'chiclence', 'clc'],
   Damian: ['darwinner', 'darmian'],
-  Darryl: ['derror', 'dario', 'darwin', 'derel'],
+  Darryl: ['derror', 'dario', 'darwin', 'derel', 'dery', 'derry'],
   Ollie: ['oleo', 'olhe', 'olhos', 'zoli'],
   Alli: ['ali'],
   Najia: ['nagila', 'najla'],
-  'Jae-Yong': ['diagyong', 'jay young'],
+  'Jae-Yong': ['diagyong', 'jay young', 'jay jung', 'j i young', 'de young'],
   Hank: ['ranking'],
   Shelly: ['challey'],
   Melodie: ['melody'],
   '8-Bit': ['oito bizarro'],
+  // Do teste dos 111 nomes, 30/12/2026.
+  Sandy: ['send'], Nori: ['nuri'], Moe: ['moi'], Buzz: ['bus'], Rey: ['ray'], Ziggy: ['zig'],
 };
 
 // Escreve pelo som, com o ouvido de um brasileiro: "xeide" e "Shade" ficam perto.

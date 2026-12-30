@@ -116,3 +116,11 @@ test('nome ouvido como outra palavra do mesmo grupo não descarta o Whisper', ()
   // Grupo diferente que o Whisper perdeu continua descartando: não dá para saber de quem é o nome.
   assert.deepEqual(comGrupoDe(interpretar('inimigo xyzw meu time Bo'), interpretar('inimigo Emz e Bo')), []);
 });
+
+test('nomes que falharam nas partidas e no teste dos 111 nomes (30/12/2026)', () => {
+  const ouvidos = {
+    Sandy: ['send'], Emz: ['emzzy', 'emise', 'oms'], Eve: ['ivi', 'Ivy', 'YV'], Gray: ['Green'], Darryl: ['dery', 'Derry'], Belle: ['Betty'], Nori: ['Nuri'],
+    'Jae-Yong': ['Jay Jung', 'J.I. Young', 'de Young'], Moe: ['moi'], Buzz: ['bus'], Glowy: ['Glow ui'], Rey: ['Ray'], Finx: ['Fix'], Ziggy: ['Zig'], Mandy: ['mendy'],
+  };
+  for (const [nome, formas] of Object.entries(ouvidos)) for (const f of formas) assert.deepEqual(faz(`bloqueado ${f}`), [`bloqueios:${nome}`], f);
+});
