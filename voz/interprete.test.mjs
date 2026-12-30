@@ -109,3 +109,10 @@ test('conversa antes do comando não entra no registro, mesmo com palavra de gru
   assert.equal(textoDoComando(interpretar('eu peguei covid')), '');
 });
 test('"minha" não é a Mina', () => assert.deepEqual(faz('peguei minha filha na escola').filter((x) => !x.startsWith('?')), []));
+// Partida do Kauê em 30/12: o Chrome ouviu "eles" no lugar de "Emz", o Whisper acertou e o nome não entrou.
+test('nome ouvido como outra palavra do mesmo grupo não descarta o Whisper', () => {
+  const p = interpretar('time inimigo escolheu eles');
+  assert.deepEqual(comGrupoDe(p, interpretar('time inimigo escolheu Emz')).filter((x) => x.tipo === 'nome').map((x) => x.nome), ['Emz']);
+  // Grupo diferente que o Whisper perdeu continua descartando: não dá para saber de quem é o nome.
+  assert.deepEqual(comGrupoDe(interpretar('inimigo xyzw meu time Bo'), interpretar('inimigo Emz e Bo')), []);
+});

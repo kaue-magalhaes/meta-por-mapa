@@ -229,7 +229,8 @@ export function juntar(partes, partesEn) {
 // O Whisper às vezes perde a palavra de grupo do começo: aí vale a que o Chrome ouviu, senão o
 // brawler cairia no time errado. Se ainda assim falta grupo, não dá para saber de quem é cada nome.
 export function comGrupoDe(partes, partesW) {
-  const grupos = (ps) => ps.filter((x) => x.tipo === 'grupo');
+  // Palavra repetida do mesmo grupo conta uma vez: "time inimigo escolheu eles" era "escolheu Emz".
+  const grupos = (ps) => ps.filter((x) => x.tipo === 'grupo').filter((x, i, todos) => x.grupo !== todos[i - 1]?.grupo);
   const primeiro = grupos(partes)[0], inicio = partesW.findIndex((x) => x.tipo === 'nome' || x.tipo === 'grupo');
   if (!primeiro || inicio < 0) return [];
   const saida = partesW[inicio].tipo === 'grupo' ? partesW : [primeiro, ...partesW];
