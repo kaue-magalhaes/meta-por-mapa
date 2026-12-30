@@ -81,7 +81,12 @@ export function criarMarcador({ mesa, tela, registro, interpretar, perguntar, es
     const { partes, herdado } = entender(fala, juntar(doPortugues, interpretar(ingles)), jogo);
     const fazer = comandos(partes, mesa.partida().marcando), buraco = precisaWhisper(partes);
     const confirmados = new Set(fazer.filter((c) => c.faz === 'marca').map((c) => `${c.grupo}:${c.nome}`));
-    for (const [k, c] of adiantados) if (!confirmados.has(k) && mesa.partida()[c.grupo].includes(c.nome)) pelaVoz(() => mesa.desmarcar(c.grupo, c.nome));
+    for (const [k, c] of adiantados) {
+      if (confirmados.has(k) || !mesa.partida()[c.grupo].includes(c.nome)) continue;
+      pelaVoz(() => mesa.desmarcar(c.grupo, c.nome));
+      // Quem tirou foi a voz, não a pessoa: o Whisper ainda pode trazer de volta (Edgar, 30/12/2026).
+      adiantados.delete(k);
+    }
 
     const minha = ++cena, naFrente = () => minha === cena && ligado;
     // A fala perdeu a vez: outra partida começou ou a pessoa corrigiu no meio. A voz desligada já limpou a faixa.

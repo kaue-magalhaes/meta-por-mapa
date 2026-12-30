@@ -195,6 +195,15 @@ test('nome que entrou cedo e a pessoa tirou na mão não volta com o texto final
   assert.deepEqual(t.draft().eles, []);
 });
 
+test('nome que entrou cedo e o texto final tirou volta quando o Whisper confirma', async () => {
+  const t = mesaDeTeste({ whisper: ['Bloqueado Nori, Edgar, Stu'] });
+  t.marcador.parcial('bloqueado Nori Edgar'); await t.andar(400);
+  assert.deepEqual(t.draft().bloqueios, ['Nori', 'Edgar']);
+  t.falar('bloqueado Nori édiga Steel'); await t.andar(2000); // registro de 30/12/2026
+  assert.deepEqual(t.draft().bloqueios, ['Nori', 'Edgar', 'Stu']);
+  assert.deepEqual(t.falas[0].fez, ['bloqueios:Nori', 'bloqueios:Edgar', 'bloqueios:Stu']);
+});
+
 test('o último nome do grupo, entrando cedo, passa a vez adiante', async () => {
   const t = mesaDeTeste(); t.mesa.marcar('Bull', null, 'eles'); t.mesa.marcar('Bo', null, 'eles');
   t.marcador.parcial('inimigo pegou Piper'); await t.andar(300);
