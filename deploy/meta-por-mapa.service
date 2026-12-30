@@ -1,7 +1,6 @@
 [Unit]
 Description=Gera e publica o site Meta por Mapa
-After=network-online.target
-Wants=network-online.target
+# Quem espera a rede é o publicar.sh: o network-online.target não existe no systemd de usuário.
 
 [Service]
 Type=oneshot
