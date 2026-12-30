@@ -96,8 +96,9 @@ Chrome ouve na própria máquina. Só a frase com um nome que ele não entendeu 
 Whisper, um reconhecedor de voz da Cloudflare, pela Worker em `worker-voz/`. O código da
 página fica em `voz/` e só é baixado quando alguém clica no microfone.
 
-`voz`, no `config.json`, tem o endereço da Worker e `aberta`. Com `aberta: false`, o
-microfone só aparece com `?voz=1` no endereço do site. Com `?voz=completo`, o registro
+`voz`, no `config.json`, tem o endereço da Worker e `aberta`. Desde 30/12/2026 ela está
+aberta para todos, com o selo "beta". Com `aberta: false`, o microfone volta a aparecer só
+com `?voz=1` no endereço do site. Com `?voz=completo`, o registro
 daquela aba guarda também as falas sem comando, se a caixa "Ajudar a melhorar" estiver
 marcada.
 
