@@ -1,5 +1,6 @@
-// O publicar.sh numa pasta temporária, com `node`, `git`, `getent` e `sleep` falsos na frente
-// do PATH: nenhum teste fala com o GitHub nem com o BTN, e nenhuma espera acontece de verdade.
+// O publicar.sh numa pasta temporária, com `node`, `git`, `getent`, `sleep` e
+// `notify-send` falsos na frente do PATH: nenhum teste fala com o GitHub nem com o BTN, mostra
+// aviso na tela ou espera de verdade.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -29,7 +30,12 @@ ${corpo}
       chmodSync(join(bin, nome), 0o755)
     }
     falso('getent', `passo rede ${falhas.rede ?? 0}`)
-    falso('node', `passo gerador ${falhas.gerador ?? 0}`)
+    falso('node', `if [ "$*" = --test ]; then
+  passo testes ${falhas.testes ?? 0} || { echo '✖ conta errada'; exit 1; }
+else
+  passo gerador ${falhas.gerador ?? 0}
+fi`)
+    falso('notify-send', `passo aviso ${falhas.aviso ?? 0}`)
     falso('sleep', 'passo espera 0')
     falso('git', `case " $* " in
   *" ls-remote "*) passo ls-remote ${falhas.lsRemote ?? 0} && printf 'visto%s\\trefs/heads/gh-pages\\n' "$(grep -cx ls-remote "${raiz}/chamadas")" ;;
@@ -52,7 +58,7 @@ esac`)
 test('com rede, publica de primeira e sem esperar', () => {
   const r = publicar()
   assert.equal(r.status, 0)
-  assert.deepEqual(r.chamadas, ['rede', 'gerador', 'ls-remote', 'push'])
+  assert.deepEqual(r.chamadas, ['rede', 'testes', 'gerador', 'ls-remote', 'push'])
   assert.match(r.pushes[0], /--force-with-lease=gh-pages:visto1 /)
   assert.match(r.stdout, /publicado em/)
 })
@@ -60,7 +66,7 @@ test('com rede, publica de primeira e sem esperar', () => {
 test('PC que acabou de acordar: só gera depois que a rede volta', () => {
   const r = publicar({ rede: 2 })
   assert.equal(r.status, 0)
-  assert.deepEqual(r.chamadas, ['rede', 'espera', 'rede', 'espera', 'rede', 'gerador', 'ls-remote', 'push'])
+  assert.deepEqual(r.chamadas, ['rede', 'espera', 'rede', 'espera', 'rede', 'testes', 'gerador', 'ls-remote', 'push'])
 })
 
 test('sem rede nenhuma, desiste com erro e não gera nem publica', () => {
@@ -74,13 +80,13 @@ test('sem rede nenhuma, desiste com erro e não gera nem publica', () => {
 })
 
 test('rede que cai na hora do envio: tenta de novo sem gerar outra vez', () => {
-  for (const falhas of [{ lsRemote: 2 }, { push: 2 }]) {
+  for (const [falhas, visto] of [[{ lsRemote: 2 }, 'visto3'], [{ push: 2 }, 'visto1']]) {
     const r = publicar(falhas)
     assert.equal(r.status, 0, JSON.stringify(falhas))
     assert.equal(r.vezes('gerador'), 1)
     assert.equal(r.vezes('espera'), 2)
-    // Cada tentativa olha a branch de novo.
-    assert.match(r.pushes.at(-1), /--force-with-lease=gh-pages:visto3 /)
+    // Todo envio usa a mesma leitura: relida, ela apagaria o que outra máquina publicou.
+    for (const push of r.pushes) assert.ok(push.includes(`--force-with-lease=gh-pages:${visto} `), push)
     assert.match(r.stdout, /publicado em/)
   }
 })
@@ -98,6 +104,20 @@ test('envio que falha nas 3 vezes termina com erro', () => {
   assert.notEqual(r.status, 0)
   assert.equal(r.vezes('push'), 3)
   assert.doesNotMatch(r.stdout, /publicado em/)
+})
+
+test('teste quebrado: não gera nem publica, mostra qual foi e avisa na tela', () => {
+  const r = publicar({ testes: 1 })
+  assert.notEqual(r.status, 0)
+  assert.deepEqual(r.chamadas, ['rede', 'testes', 'aviso'])
+  assert.match(r.stdout, /conta errada/)
+})
+
+test('sem ambiente gráfico para o aviso, o teste quebrado continua barrando e explicando', () => {
+  const r = publicar({ testes: 1, aviso: 1 })
+  assert.notEqual(r.status, 0)
+  assert.equal(r.vezes('push'), 0)
+  assert.match(r.stdout, /teste quebrado/)
 })
 
 test('gerador que falha não publica', () => {

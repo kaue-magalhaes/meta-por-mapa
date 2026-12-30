@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { lerFicha, buscarFichas, atributosDaSemana } from './wiki.mjs';
@@ -68,8 +68,11 @@ test('buscarFichas pede de 50 em 50 e falha com resposta ruim', async () => {
 
 const DIA = 864e5;
 const AGORA = Date.parse('2026-11-01T12:00:00Z');
+const pastas = [];
+after(() => Promise.all(pastas.map((p) => rm(p, { recursive: true, force: true }))));
 const arquivoCom = async (conteudo) => {
-  const arquivo = join(await mkdtemp(join(tmpdir(), 'wiki-')), 'atributos.json');
+  pastas.push(await mkdtemp(join(tmpdir(), 'wiki-')));
+  const arquivo = join(pastas.at(-1), 'atributos.json');
   if (conteudo) await writeFile(arquivo, JSON.stringify(conteudo));
   return arquivo;
 };

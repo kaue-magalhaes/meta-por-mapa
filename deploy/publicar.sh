@@ -33,6 +33,17 @@ espera_a_rede() {
 }
 espera_a_rede
 
+# O timer publica o que estiver na pasta, commitado ou não. Com teste quebrado, o site fica
+# como está, inclusive a rotação, até alguém corrigir (decisão do Kauê, 30/12/2026). O aviso
+# na tela existe porque o robô do GitHub só reclama com as estatísticas paradas há 30 horas.
+if ! testes=$(timeout 2m node --test 2>&1); then
+  printf '%s\n' "$testes"
+  echo "teste quebrado ou lento demais: nada foi publicado, o site fica como estava"
+  timeout 10 notify-send -u critical -a "Meta por Mapa" "O site parou de atualizar" \
+    "Os testes não passaram, e nada foi publicado. Para ver o motivo: journalctl --user -u meta-por-mapa -n 80" || true
+  exit 1
+fi
+
 timeout 45m node atualizar.mjs
 
 tmp=$(mktemp -d)
@@ -48,21 +59,22 @@ touch "$tmp/.nojekyll"
 git -C "$tmp" init -q -b gh-pages
 git -C "$tmp" add -A
 git -C "$tmp" commit -q -m "site: $(date -u +%Y-%m-%dT%H:%MZ)"
-# Só substitui a gh-pages se ela ainda estiver como a gente viu (vazio = não existe).
-# Vale dentro de cada tentativa: a repetição olha a branch de novo, porque o envio anterior
-# pode ter chegado sem a resposta voltar.
-# O "|| return 1" fica: dentro de um "if", o bash ignora o "set -e", e um ls-remote que
-# falhou passaria por "a branch não existe".
-envia() {
-  local antes
-  antes=$(timeout 1m git ls-remote "$REMOTO" refs/heads/gh-pages | cut -f1) || return 1
-  timeout 5m git -C "$tmp" push -q --force-with-lease="gh-pages:${antes}" "$REMOTO" gh-pages
-}
 # A rede também cai no meio da rodada (3 das 29 falhas acima).
-for tentativa in 1 2 3; do
-  if envia; then break; fi
-  if [ "$tentativa" = 3 ]; then echo "o envio falhou 3 vezes, desistindo"; exit 1; fi
-  echo "o envio falhou, tentando de novo em 30 segundos"
-  sleep 30
-done
+tenta_3_vezes() {
+  local i
+  for i in 1 2 3; do
+    if "$@"; then return 0; fi
+    if [ "$i" -lt 3 ]; then echo "$1 falhou, tentando de novo em 30 segundos"; sleep 30; fi
+  done
+  echo "$1 falhou 3 vezes, desistindo"
+  return 1
+}
+# Só substitui a gh-pages se ela ainda estiver como a gente viu (vazio = não existe). A
+# leitura fica fora da repetição do envio: relida, ela passaria por cima do que outra máquina
+# publicou no meio. Reenviar um commit que já chegou sai com sucesso.
+antes=
+le_a_branch() { antes=$(timeout 1m git ls-remote "$REMOTO" refs/heads/gh-pages | cut -f1); }
+envia() { timeout 5m git -C "$tmp" push -q --force-with-lease="gh-pages:${antes}" "$REMOTO" gh-pages; }
+tenta_3_vezes le_a_branch
+tenta_3_vezes envia
 echo "publicado em https://kaue-magalhaes.github.io/meta-por-mapa/"

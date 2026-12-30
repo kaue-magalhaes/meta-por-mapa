@@ -1,6 +1,6 @@
-import { test, mock } from 'node:test';
+import { after, test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -160,7 +160,12 @@ function servidor() {
   return { pedidos, buscar };
 }
 
-const pasta = async () => pathToFileURL(join(await mkdtemp(join(tmpdir(), 'imagens-')), '/'));
+const pastas = [];
+after(() => Promise.all(pastas.map((p) => rm(p, { recursive: true, force: true }))));
+const pasta = async () => {
+  pastas.push(await mkdtemp(join(tmpdir(), 'imagens-')));
+  return pathToFileURL(join(pastas.at(-1), '/'));
+};
 const doSite = [{ modo: 'gemGrab', mapa: 'Double Swoosh' }];
 
 test('atualizarNomesEImagens baixa uma vez e na segunda rodada não pede nada', async () => {

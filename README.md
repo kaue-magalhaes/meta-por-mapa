@@ -13,7 +13,7 @@ site oficial da Supercell.
 ## Como funciona
 
 `atualizar.mjs` puxa os dados e gera `site/index.html` a partir de `modelo.html`.
-`deploy/publicar.sh` gera e publica na branch `gh-pages`, que o GitHub Pages serve.
+`deploy/publicar.sh` espera a rede, roda os testes, gera e publica na branch `gh-pages`, que o GitHub Pages serve.
 Um timer do systemd (`deploy/meta-por-mapa.timer`) roda isso a cada hora.
 
 As estatísticas do Brawl Time Ninja são coletadas uma vez por dia, com o token que o

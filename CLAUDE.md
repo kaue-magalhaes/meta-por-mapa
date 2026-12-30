@@ -6,7 +6,7 @@ O `README.md` explica as fontes de dados, os tokens, o deploy e o que fazer depo
 
 ## Como conferir o trabalho
 
-- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em menos de 1 segundo (135 testes em 27/11/2026).
+- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (298 testes em 30/12/2026).
 - Um arquivo: `node --test calculo.test.mjs`. Um caso: `node --test --test-name-pattern="freioDeUso"`.
 - Leia o número de testes na saída. Fora da raiz, `node --test` não acha nenhum arquivo e sai com sucesso e `tests 0`.
 - Mudança no `modelo.html`, no `tier.mjs` ou no `draft.mjs` só aparece depois de gerar a página. Peça ao Kauê para rodar `! node atualizar.mjs --so-pagina` (o plugin descrito abaixo não deixa você rodar). Depois sirva a pasta com `python3 -m http.server 8765 --bind 127.0.0.1 -d site` e confira a tela.
@@ -39,7 +39,7 @@ Gerados, fora do git, nunca editados à mão: a pasta `site/`, o `dados.json`, o
 - Na voz, teste automático usa som sintético e entrega a faixa de áudio: `start()` do reconhecimento sem faixa abre o microfone real. O Chrome aceita um `SpeechRecognition.install` por clique, então os dois idiomas vão no mesmo pedido (29/12/2026).
 - Módulo novo em `voz/` que a página usa entra também na lista `MODULOS_DA_VOZ`, no gerador. Fora dela, ele não vai para o site e o microfone não carrega.
 - O Chrome emulado no PC não mostra defeito do Safari, e todo navegador de iPhone usa o motor do Safari. Em 26/11/2026 as folhas sem altura fixa abriam só com o topo no iPhone e inteiras no Chrome (`2026-11-26-pesquisa-folhas-celular.md`, na pasta de specs). Mudança de layout nas folhas ou no `<dialog>` se confere também no iPhone do Kauê, servindo a página na rede de casa.
-- O timer gera e publica a partir desta pasta (`deploy/publicar.sh`), com o que estiver no disco, commitado ou não. Mudança no `modelo.html`, no `tier.mjs`, no `draft.mjs`, no `config.json` ou nas contas vai ao ar na rodada seguinte, entre os minutos 10 e 15. Confira a tela antes disso, ou guarde a mudança com `git stash` até a rodada passar.
+- O timer gera e publica a partir desta pasta (`deploy/publicar.sh`), com o que estiver no disco, commitado ou não. Antes de gerar ele roda `node --test`: com teste quebrado nada vai ao ar, nem a rotação, e um aviso aparece na tela do PC. Mudança no `modelo.html`, no `tier.mjs`, no `draft.mjs`, no `config.json` ou nas contas vai ao ar na rodada seguinte, entre os minutos 10 e 15. Confira a tela antes disso, ou guarde a mudança com `git stash` até a rodada passar.
 
 ## Antes de afirmar ou decidir
 
