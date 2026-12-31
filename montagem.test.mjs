@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listaDoMapa, mapasDoRanqueado, mapasDoTrofeu, montarRanqueado, montarLigas, soDaFaixa, montarTrofeu, deveColetar, pesoDaParte, MIN_PARTIDAS } from './montagem.mjs';
+import { listaDoMapa, mapasDoRanqueado, mapasDoTrofeu, montarRanqueado, montarLigas, soDaFaixa, montarTrofeu, brawlersDe, deveColetar, pesoDaParte, MIN_PARTIDAS } from './montagem.mjs';
 
 // Um dia de referência para todas as contas com idade. Os blocos do BTN terminam no dia do
 // rótulo (season); o de 24/11 cobre de 10/11 a 23/11.
@@ -229,6 +229,17 @@ test('montarLigas recusa faixa que não veio, em vez de montar uma liga com as p
   const faixas = faixasInventadas();
   faixas.delete(10);
   assert.throws(() => montarLigas({ lista: LISTA_A, faixas }, { agora: AGORA, patches: [] }), /faixa 10/);
+});
+
+test('brawlersDe junta as duas partes e as ligas, sem repetir e em ordem', () => {
+  const mapa = (nomes, forca) => ({ brawlers: nomes.map((nome) => ({ nome })), forca });
+  const ranqueado = { mapas: [mapa(['Shelly'], { Shelly: 0, Piper: 0 })] };
+  const trofeu = { mapas: [mapa(['Colt'])] };
+  const ligas = { geradoEm: '2026-12-31T13:00:00.000Z', lista: [{ id: 'ouro', mapas: [mapa(['Bull'], { Bull: 0, Nita: 0 })] }] };
+  assert.deepEqual(brawlersDe({ ranqueado: { ...ranqueado, ligas }, trofeu }), ['Bull', 'Colt', 'Nita', 'Piper', 'Shelly']);
+  // Sem ligas (a primeira coleta delas falhou) e sem parte nenhuma (a primeira rodada).
+  assert.deepEqual(brawlersDe({ ranqueado, trofeu }), ['Colt', 'Piper', 'Shelly']);
+  assert.deepEqual(brawlersDe(undefined), []);
 });
 
 test('montarTrofeu recusa modo da lista que não veio nos confrontos, em vez de mostrar counters vazios', () => {

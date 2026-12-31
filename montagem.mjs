@@ -66,6 +66,14 @@ function somarPorBrawler(linhas) {
 export const deveColetar = (id, partes, forcada, agora) =>
   forcada ? forcada === id : !partes[id] || agora - Date.parse(partes[id].geradoEm) > HORAS_ENTRE_COLETAS * 36e5;
 
+// Todo brawler que aparece nos dados, para ganhar nome, imagem e atributos. partes pode
+// faltar, na primeira rodada. As ligas entram porque um brawler raro no Lendário+ pode
+// estar só na lista delas.
+export function brawlersDe(partes) {
+  const mapas = Object.values(partes ?? {}).flatMap((p) => [p, ...(p.ligas?.lista ?? [])]).flatMap((p) => p.mapas);
+  return [...new Set(mapas.flatMap((m) => [...m.brawlers.map((b) => b.nome), ...Object.keys(m.forca ?? {})]))].sort();
+}
+
 // A lista de um mapa como a página mostra, sem duplas nem counters: cada parte monta os
 // seus de um jeito (o ranqueado com todos os mapas juntos, o troféu com o modo inteiro).
 // brawlers: as linhas deste mapa já pesadas, { brawler, picks, winRate, trophyChange?, rank? }.

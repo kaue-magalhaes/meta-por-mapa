@@ -29,7 +29,8 @@ import { atributosDaSemana } from './wiki.mjs';
 import { atualizarNomesEImagens } from './imagens.mjs';
 import { compactarTabela } from './draft.mjs';
 import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker, configDaVoz, pastasVelhas } from './publicacao.mjs';
-import { MIN_PARTIDAS, FAIXA_TROFEU, DIAS_MAPA, ORDEM_RANQUEADO, ehShowdown, deveColetar, mapasDoRanqueado, montarRanqueado, mapasDoTrofeu, montarTrofeu } from './montagem.mjs';
+import { MIN_PARTIDAS, FAIXA_TROFEU, DIAS_MAPA, ORDEM_RANQUEADO, ehShowdown, deveColetar, brawlersDe, mapasDoRanqueado, montarRanqueado, montarLigas, mapasDoTrofeu, montarTrofeu } from './montagem.mjs';
+import { LIGAS } from './ligas.mjs';
 
 const dir = new URL('.', import.meta.url);
 const config = JSON.parse(await readFile(new URL('config.json', dir), 'utf8'));
@@ -52,9 +53,9 @@ if (PARTE && !['ranqueado', 'trofeu'].includes(PARTE)) {
 // of ~500 requests in a short timespan"); e pedir do mesmo jeito que o site pede, porque
 // resposta que vem do cache (cabeçalho com HIT) sai quase de graça pra ele. Ele não pediu
 // uma vez por dia: isso é escolha nossa. Usamos só as tabelas já somadas, que vêm em blocos
-// de duas semanas; a tabela de partidas, usada até 21/10, é lenta. Uma coleta faz uns 55
-// pedidos, um a cada INTERVALO. Fora dela sai um pedido por hora, o dos mapas da aba
-// Especial (desde 07/11).
+// de duas semanas; a tabela de partidas, usada até 21/10, é lenta. Uma coleta faz uns 84
+// pedidos, um a cada INTERVALO: 77 em 29 e 30/12/2026 (journal do timer), mais os 7 das
+// ligas. Fora dela sai um pedido por hora, o dos mapas da aba Especial (desde 07/11).
 const API_BTN = 'https://brawltime.ninja/api';
 const TOKEN_BTN = join(homedir(), '.config/brawltime-ninja/token');
 const AGENTE = 'meta-por-mapa (https://kaue-magalhaes.github.io/meta-por-mapa/; kauedemagalhaes27@gmail.com)';
@@ -252,7 +253,34 @@ async function gerarRanqueado(desde, anterior) {
   );
   logPatches('ranqueado', patches);
   for (const m of parte.mapas) logMapa(`ranqueado · ${m.mapa}`, m);
-  return { geradoEm: new Date().toISOString(), ...parte };
+  const geradoEm = new Date().toISOString();
+
+  // As ligas vêm por último, e a falha delas não derruba o Lendário+, que já está pronto:
+  // ficam as da última vez, com a data delas, até a coleta do dia seguinte. Na primeira
+  // coleta não há última vez, e a parte sai sem ligas.
+  const jaBuscadas = new Map([[RANK - 3, { doModo: comAbaixo }], [RANK, { doModo, doMapa }]]);
+  const ligas = await gerarLigas(lista, daFaixa, jaBuscadas, agora).catch((e) => {
+    console.warn(`ligas falharam, ${anterior?.ligas ? `ficam as de ${anterior.ligas.geradoEm}` : 'o site sai só com o Lendário+'}: ${e.message}`);
+    return anterior?.ligas;
+  });
+  return { geradoEm, ...parte, ligas };
+}
+
+// As quatro ligas abaixo do Lendário+, todas ou nenhuma: cada uma é a diferença entre duas
+// faixas, então um pedido perdido estraga também a vizinha.
+// daFaixa: a consulta do gerarRanqueado; jaBuscadas: Map faixa -> as linhas que ele já tem.
+async function gerarLigas(lista, daFaixa, jaBuscadas, agora) {
+  const faixas = new Map();
+  for (const { faixa } of LIGAS) {
+    const { doModo, doMapa } = jaBuscadas.get(faixa) ?? {};
+    faixas.set(faixa, {
+      doModo: doModo ?? await daFaixa(faixa, ['brawler', 'mode']),
+      doMapa: doMapa ?? await daFaixa(faixa, ['brawler', 'mode', 'map'], { map: lista.map((m) => m.mapa) }),
+    });
+  }
+  const ligas = montarLigas({ lista, faixas }, { agora, patches: config.patches ?? [] });
+  for (const l of ligas) console.log(`liga ${l.id}: ${l.mapas.length} mapas, ${l.mapas.filter((m) => m.estimada).length} com lista estimada pelo modo`);
+  return { geradoEm: new Date().toISOString(), lista: ligas };
 }
 
 // rotacao: Set 'modo|mapa' da API oficial e da aba Especial, ou null se a API falhou.
@@ -352,10 +380,8 @@ async function main() {
   console.log(`ok: site/index.html gerado (${(json.length / 1e6).toFixed(2)} MB de dados, ${pedidosBtn} pedidos ao BTN)`);
 }
 
-// Mapas e brawlers que aparecem nos dados. partes pode faltar, na primeira rodada.
+// Mapas que aparecem nos dados. partes pode faltar, na primeira rodada.
 const mapasDe = (partes) => Object.values(partes ?? {}).flatMap((p) => p.mapas.map(({ modo, mapa, id }) => ({ modo, mapa, id })));
-const brawlersDe = (partes) => [...new Set(Object.values(partes ?? {}).flatMap((p) =>
-  p.mapas.flatMap((m) => [...m.brawlers.map((b) => b.nome), ...Object.keys(m.forca ?? {})])))].sort();
 const nomesEImagens = (partes) =>
   atualizarNomesEImagens(dir, mapasDe(partes), brawlersDe(partes), { brawlersOficiais: async () => (await oficial('/brawlers')).items });
 
