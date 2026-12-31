@@ -243,3 +243,20 @@ test('comEmpate usa os counters livres entre o seu forte e o recorde', () => {
   const comForte = comEmpate(lista, { seuForte: (n) => n === 'X', recorde: () => 0, counters });
   assert.deepEqual(comForte.lista.map((x) => x.nome), ['X', 'Y', 'Z']);
 });
+
+// Numa liga abaixo do Lendário+, a força é da liga e a tabela de confrontos é do Lendário+,
+// que já desconta a força do Lendário+. Somar de volta a da liga mudaria o confronto.
+const naLiga = { ...brinquedo, forca: { A: -0.05, B: 0.04, C: 0, D: 0.01, E: 0.06, F: -0.03 }, forcaDosConfrontos: brinquedo.forca };
+
+test('trocar a força da liga não muda o confrontoLido', () => {
+  for (const [x, e] of [['A', 'E'], ['A', 'F'], ['B', 'E'], ['B', 'F'], ['E', 'A']]) {
+    assert.equal(confrontoLido(naLiga, x, e), confrontoLido(brinquedo, x, e), `${x} contra ${e}`);
+  }
+});
+
+test('pesoNoDraft usa a força da liga no brawler e a do Lendário+ no confronto', () => {
+  const [liga, topo] = [pesoNoDraft(naLiga), pesoNoDraft(brinquedo)];
+  assert.ok(Math.abs(liga('A', []) - COEF_FORCA * -0.05) < 1e-12);
+  const confronto = (peso) => peso('A', ['E', 'F']) - peso('A', []);
+  assert.ok(Math.abs(confronto(liga) - confronto(topo)) < 1e-12);
+});

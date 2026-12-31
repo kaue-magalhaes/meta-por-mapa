@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listaDoMapa, mapasDoRanqueado, mapasDoTrofeu, montarRanqueado, montarTrofeu, deveColetar, pesoDaParte, MIN_PARTIDAS } from './montagem.mjs';
+import { listaDoMapa, mapasDoRanqueado, mapasDoTrofeu, montarRanqueado, montarLigas, soDaFaixa, montarTrofeu, deveColetar, pesoDaParte, MIN_PARTIDAS } from './montagem.mjs';
 
 // Um dia de referência para todas as contas com idade. Os blocos do BTN terminam no dia do
 // rótulo (season); o de 24/11 cobre de 10/11 a 23/11.
@@ -133,6 +133,102 @@ test('montarRanqueado monta a parte com margem, duplas e counters de todos os ma
   assert.deepEqual(Object.keys(a.confrontos).sort(), a.brawlers.map((b) => b.nome).sort());
   assert.deepEqual(Object.keys(a.forca).sort(), ['Bull', 'Colt', 'Piper', 'Shelly']);
   assert.deepEqual(Object.keys(a.nota).sort(), ['Bull', 'Colt', 'Piper', 'Shelly']);
+});
+
+test('montarRanqueado dá counters também a quem está na tabela e ficou fora da lista principal', () => {
+  const { parte } = montarRanqueado({
+    lista: [{ modo: 'gemGrab', mapa: 'A', id: 1 }],
+    doModo: deModo(8000),
+    comAbaixo: deModo(12000),
+    doMapa: deMapa('A', 2000).map((r) => (r.brawler === 'PIPER' ? { ...r, picks: 40 } : r)),
+    aliados: [],
+    confrontos: pares('A', 'enemy', 80, (b, e) => (b === 'PIPER' && e === 'COLT' ? 0.9 : 0.5)),
+  }, { agora: AGORA, patches: [], desde: '2026-11-10', rank: 16 });
+  const [a] = parte.mapas;
+  assert.ok(!a.brawlers.some((b) => b.nome === 'Piper'));
+  assert.ok(a.tabela.Piper);
+  assert.equal(a.confrontos.Piper.bom[0][0], 'Colt');
+});
+
+test('soDaFaixa tira as partidas e vitórias da faixa seguinte, linha a linha', () => {
+  const linha = (brawler, map, season, picks, winRate) => ({ brawler, mode: 'gemGrab', map, season, picks, winRate });
+  const deCima = [
+    linha('SHELLY', 'A', BLOCO, 1000, 0.6),
+    linha('SHELLY', 'B', BLOCO, 500, 0.5),
+    linha('COLT', 'A', BLOCO, 300, 0.5),
+    linha('BULL', 'A', BLOCO, 200, 0.5),
+    linha('PIPER', 'A', BLOCO, 90, 0.5),
+  ];
+  const acima = [
+    linha('SHELLY', 'A', BLOCO, 400, 0.45),
+    // Mesmo brawler e mapa, outro bloco: não pode descontar.
+    linha('SHELLY', 'B', '2026-11-10T00:00:00.000Z', 400, 0.5),
+    linha('COLT', 'A', BLOCO, 300, 0.5),
+    linha('BULL', 'A', BLOCO, 201, 0.5),
+  ];
+  const saida = soDaFaixa(deCima, acima);
+  // 600 vitórias menos 180, em 600 partidas. Colt zera e Bull fica negativo: os dois saem.
+  assert.deepEqual(saida.map((r) => [r.brawler, r.map, r.picks, Math.round(r.winRate * 1e6) / 1e6]), [
+    ['SHELLY', 'A', 600, 0.7], ['SHELLY', 'B', 500, 0.5], ['PIPER', 'A', 90, 0.5],
+  ]);
+});
+
+// As cinco faixas "dessa pra cima". Cada liga tem as próprias partidas (4.000 por brawler no
+// modo e 2.000 no mapa), e só no Ouro a Piper ganha 70%.
+const FAIXAS_BTN = [1, 7, 10, 13, 16];
+const faixasInventadas = () => {
+  const somar = (linhasDa, partidas) => FAIXAS_BTN.map((_, i) => NOMES.map((brawler) => {
+    const taxas = FAIXAS_BTN.slice(i).map((f) => (f === 7 && brawler === 'PIPER' ? 0.7 : TAXAS[brawler]));
+    return { ...linhasDa, brawler, season: BLOCO, picks: partidas * taxas.length, winRate: taxas.reduce((s, t) => s + t, 0) / taxas.length };
+  }));
+  const doModo = somar({ mode: 'gemGrab' }, 4000);
+  const doMapa = somar({ mode: 'gemGrab', map: 'A' }, 2000);
+  return new Map(FAIXAS_BTN.map((f, i) => [f, { doModo: doModo[i], doMapa: doMapa[i] }]));
+};
+const LISTA_A = [{ modo: 'gemGrab', mapa: 'A', id: 1 }];
+
+test('montarLigas devolve as quatro ligas de baixo, cada uma só com as próprias partidas', () => {
+  const ligas = montarLigas({ lista: LISTA_A, faixas: faixasInventadas() }, { agora: AGORA, patches: [] });
+  assert.deepEqual(ligas.map((l) => l.id), ['bronze-prata', 'ouro', 'diamante', 'mitico']);
+  const piper = (id) => ligas.find((l) => l.id === id).mapas[0].brawlers.find((b) => b.nome === 'Piper').wr;
+  assert.equal(piper('ouro'), 0.7);
+  for (const id of ['bronze-prata', 'diamante', 'mitico']) assert.equal(piper(id), TAXAS.PIPER);
+});
+
+test('montarLigas: o mapa da liga traz a lista, a margem, a força e a nota, sem duplas nem counters', () => {
+  const [liga] = montarLigas({ lista: LISTA_A, faixas: faixasInventadas() }, { agora: AGORA, patches: [] });
+  const [a] = liga.mapas;
+  assert.deepEqual([a.modo, a.mapa], ['gemGrab', 'A']);
+  assert.ok(a.brawlers.every((b) => typeof b.sd === 'number'));
+  assert.deepEqual(Object.keys(a.forca).sort(), ['Bull', 'Colt', 'Piper', 'Shelly']);
+  assert.deepEqual(Object.keys(a.nota).sort(), ['Bull', 'Colt', 'Piper', 'Shelly']);
+  for (const campo of ['melhoresDuplas', 'pioresDuplas', 'confrontos', 'tabela', 'id']) assert.ok(!(campo in a), campo);
+});
+
+test('montarLigas mede o efeito do patch nas partidas da própria liga', () => {
+  // A Shelly cai com o nerf só no Ouro. No Diamante ela fica igual, então o efeito medido
+  // lá é menor, e a força dela no Ouro anda mais para baixo que a mesma conta sem patch.
+  const blocos = [['2026-11-10T00:00:00.000Z', 0], ['2026-12-08T00:00:00.000Z', 1]];
+  const da = (map) => (faixa) => blocos.flatMap(([season, depois]) => {
+    const quantas = FAIXAS_BTN.filter((f) => f >= faixa);
+    const wr = (f) => (f === 7 && depois ? 0.46 : 0.56);
+    return [
+      { brawler: 'SHELLY', mode: 'gemGrab', ...map, season, picks: 5000 * quantas.length, winRate: quantas.reduce((s, f) => s + wr(f), 0) / quantas.length },
+      { brawler: 'COLT', mode: 'gemGrab', ...map, season, picks: 5000 * quantas.length, winRate: 0.5 },
+    ];
+  });
+  const faixas = new Map(FAIXAS_BTN.map((f) => [f, { doModo: da({})(f), doMapa: da({ map: 'A' })(f) }]));
+  const wrs = (patches) => Object.fromEntries(montarLigas({ lista: LISTA_A, faixas }, { agora: AGORA, patches })
+    .map((l) => [l.id, l.mapas[0].brawlers.find((b) => b.nome === 'Shelly').wr]));
+  const [com, sem] = [wrs(NERF), wrs([])];
+  assert.ok(com.ouro < sem.ouro - 0.01, `${com.ouro} contra ${sem.ouro}`);
+  assert.ok(Math.abs(com.diamante - sem.diamante) < 0.005, `${com.diamante} contra ${sem.diamante}`);
+});
+
+test('montarLigas recusa faixa que não veio, em vez de montar uma liga com as partidas da vizinha', () => {
+  const faixas = faixasInventadas();
+  faixas.delete(10);
+  assert.throws(() => montarLigas({ lista: LISTA_A, faixas }, { agora: AGORA, patches: [] }), /faixa 10/);
 });
 
 test('montarTrofeu recusa modo da lista que não veio nos confrontos, em vez de mostrar counters vazios', () => {

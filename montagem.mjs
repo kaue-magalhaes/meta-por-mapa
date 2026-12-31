@@ -4,6 +4,7 @@
 // teste sem gastar a cota do BTN (montagem.test.mjs).
 
 import { nomeBonito, ajustada, duplasDeAliados, diasDosBlocos, resumirConfrontos, especialistas, forcaNaCascata, freioDeUso, semOMapa, somar, mediaDe, pesarPorIdade, efeitoDosPatches, confrontosEmCascata, escolherConfrontos, tabelaDeConfrontos, duplasPelaForca, mapasNoAr, MIN_CONFRONTO, PESO_FUNDO, DIAS_PERIODO, MEIA_VIDA, FOLGA_MARGEM } from './calculo.mjs';
+import { LIGAS } from './ligas.mjs';
 
 // Abaixo disso o brawler sai da lista principal e só aparece em "pouca amostra".
 export const MIN_PARTIDAS = 150;
@@ -157,45 +158,100 @@ export function mapasDoRanqueado(linhas) {
     .sort((a, b) => pos(a.modo) - pos(b.modo) || a.modo.localeCompare(b.modo) || a.mapa.localeCompare(b.mapa));
 }
 
-// A parte do ranqueado. As partidas pesam pelo pesoDaParte; duplas e counters continuam
-// com os blocos juntos, sem peso.
-// O primeiro argumento leva as linhas do BTN como vieram: doModo e comAbaixo por
-//   { brawler, mode, season }, doMapa por { brawler, mode, map, season }, aliados e
-//   confrontos por mapa.
-// Devolve a parte sem o geradoEm, que é a hora em que a casca terminou, e os patches
-// medidos, que a casca escreve no log.
-export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, confrontos }, { agora, patches: patchesDoConfig, desde, rank }) {
-  // O efeito de cada patch sai do ranqueado inteiro e vale igual em todo mapa e no fundo.
+// As partidas só de uma faixa. O BTN filtra apenas "dessa faixa pra cima", então a faixa é
+// a diferença entre duas consultas: deCima menos acima, que começa na faixa seguinte. As
+// duas trazem uma linha por { brawler, mode, map, season } (map só na consulta por mapa).
+// Linha que zera ou fica negativa sai.
+export function soDaFaixa(deCima, acima) {
+  const chave = (r) => [r.brawler, r.mode, r.map, r.season].join('|');
+  const daSeguinte = new Map(acima.map((r) => [chave(r), r]));
+  return deCima.flatMap((r) => {
+    const a = daSeguinte.get(chave(r));
+    if (!a) return [r];
+    const n = Number(r.picks) - Number(a.picks);
+    if (n <= 0) return [];
+    return [{ ...r, picks: n, winRate: (r.picks * r.winRate - a.picks * a.winRate) / n }];
+  });
+}
+
+const emObjeto = (deltas) => Object.fromEntries([...deltas].map(([nome, delta]) => [nome, r4(delta)]));
+
+// A lista de cada mapa numa faixa do ranqueado, com a margem. doModo e doFundo (a liga que
+// apoia a cascata) por { brawler, mode, season }, doMapa por { brawler, mode, map, season },
+// como vieram do BTN. O efeito de cada patch sai das partidas da própria faixa e vale igual
+// em todo mapa e no fundo.
+// Devolve os patches medidos e, por mapa, { m, media, forca, nota }: m é o mapa da página, e
+// forca e nota são Map nome -> delta de todo brawler.
+function mapasDaFaixa({ lista, doModo, doFundo, doMapa }, { agora, patches: patchesDoConfig }) {
   const { patches, pesar } = pesoDaParte(doModo, patchesDoConfig, agora);
   const porNome = (linhas) => porBrawler(pesar(linhas));
   const modos = [...new Set(lista.map((m) => m.modo))];
   const doModoX = (linhas, modo) => linhas.filter((r) => r.mode === modo);
   const geral = new Map(modos.map((modo) => [modo, porNome(doModoX(doModo, modo))]));
-  const vitoriasDoModo = new Map([...geral].map(([modo, m]) => [modo, comVitorias(m)]));
-  // A liga logo abaixo (Mítico, com o rank padrão) entra como fundo da cascata. A tabela
-  // só filtra "dessa faixa pra cima", então o Mítico sai da diferença entre as duas.
-  const fundo = new Map(
-    modos.map((modo) => [modo, somar(comVitorias(porNome(doModoX(comAbaixo, modo))), vitoriasDoModo.get(modo), -1)]),
-  );
-  const ranqueado = comVitorias(porNome(doModo));
-
-  const montados = lista.map(({ modo, mapa, id }) => {
+  const fundo = new Map(modos.map((modo) => [modo, comVitorias(porNome(doModoX(doFundo, modo)))]));
+  const daFaixa = comVitorias(porNome(doModo));
+  const montados = lista.map(({ modo, mapa }) => {
     const { mapa: m, media, forca, nota } = listaDoMapa(
       modo,
       mapa,
       pesar(doMapa.filter((r) => r.mode === modo && r.map === mapa)),
       {
         geral: geral.get(modo),
-        cascata: { modo: vitoriasDoModo.get(modo), fundo: fundo.get(modo), parte: ranqueado, mapas: lista.filter((x) => x.modo === modo).length },
+        cascata: { modo: comVitorias(geral.get(modo)), fundo: fundo.get(modo), parte: daFaixa, mapas: lista.filter((x) => x.modo === modo).length },
       },
     );
     // A margem só foi validada no ranqueado; a página marca o S que pode ser B.
     const comMargem = (b) => ({ ...b, sd: r4(FOLGA_MARGEM * Math.sqrt(forca.get(b.nome).variancia)) });
     return {
-      m: { ...m, brawlers: m.brawlers.map(comMargem), poucaAmostra: m.poucaAmostra.map(comMargem), id },
+      m: { ...m, brawlers: m.brawlers.map(comMargem), poucaAmostra: m.poucaAmostra.map(comMargem) },
       media,
       nota,
       forca: new Map([...forca].map(([nome, { delta }]) => [nome, delta])),
+    };
+  });
+  return { patches, montados };
+}
+
+// As ligas abaixo da última de LIGAS, cada uma com a lista dos mapas feita só com as
+// partidas dela. A última é a do montarRanqueado, que tem também duplas e counters: a página
+// usa os dela em todas.
+// faixas: Map faixa -> { doModo, doMapa }, as linhas do BTN "dessa faixa pra cima", com a
+// faixa de toda liga.
+// Devolve [{ id, mapas }], na ordem de LIGAS.
+export function montarLigas({ lista, faixas }, { agora, patches }) {
+  const daFaixa = (faixa) => {
+    if (!faixas.has(faixa)) throw new Error(`faixa ${faixa}: a casca não mandou`);
+    return faixas.get(faixa);
+  };
+  const deBaixo = LIGAS.filter((l) => l.ate);
+  const linhas = new Map(deBaixo.map((l) => [l.id, {
+    doModo: soDaFaixa(daFaixa(l.faixa).doModo, daFaixa(l.ate).doModo),
+    doMapa: soDaFaixa(daFaixa(l.faixa).doMapa, daFaixa(l.ate).doMapa),
+  }]));
+  return deBaixo.map((l) => {
+    const { montados } = mapasDaFaixa({ lista, ...linhas.get(l.id), doFundo: linhas.get(l.fundo).doModo }, { agora, patches });
+    return { id: l.id, mapas: montados.map(({ m, forca, nota }) => ({ ...m, forca: emObjeto(forca), nota: emObjeto(nota) })) };
+  });
+}
+
+// A parte do ranqueado. As partidas pesam pelo pesoDaParte; duplas e counters continuam
+// com os blocos juntos, sem peso.
+// O primeiro argumento leva as linhas do BTN como vieram: doModo e comAbaixo por
+//   { brawler, mode, season }, doMapa por { brawler, mode, map, season }, aliados e
+//   confrontos por mapa. comAbaixo inclui a liga logo abaixo (Mítico, com o rank padrão),
+//   que entra como fundo da cascata.
+// Devolve a parte sem o geradoEm, que é a hora em que a casca terminou, e os patches
+// medidos, que a casca escreve no log.
+export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, confrontos }, { agora, patches: patchesDoConfig, desde, rank }) {
+  const { patches, montados: semPares } = mapasDaFaixa(
+    { lista, doModo, doFundo: soDaFaixa(comAbaixo, doModo), doMapa },
+    { agora, patches: patchesDoConfig },
+  );
+  const montados = semPares.map((x, i) => {
+    const { mapa, id } = lista[i];
+    return {
+      ...x,
+      m: { ...x.m, id },
       duplas: duplasDeAliados(aliados.filter((r) => r.map === mapa)),
       confrontos: confrontos.filter((r) => r.map === mapa).map((c) => [nomeBonito(c.brawler), nomeBonito(c.enemy), Number(c.picks), Number(c.winRate)]),
     };
@@ -214,16 +270,19 @@ export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, con
       ...m,
       melhoresDuplas: duplasDoMapa.slice(0, 8),
       pioresDuplas: duplasDoMapa.slice(-5).reverse(),
-      confrontos: Object.fromEntries(m.brawlers.map((b) => [b.nome, escolherConfrontos(efeitos(b.nome))])),
+      // Também de quem está na tabela e ficou fora da lista: outra liga pode ter esse brawler
+      // na lista dela e usa estes counters.
+      confrontos: Object.fromEntries([...new Set([...m.brawlers.map((b) => b.nome), ...confrontosCascata[i].keys()])]
+        .map((nome) => [nome, escolherConfrontos(efeitos(nome))])),
       // Os confrontos com amostra de todo brawler, não só dos da tier list: o modo Draft
       // soma contra os inimigos escolhidos, e qualquer um pode ser escolhido. Sem o corte
       // de amostra o arquivo dobrava pra quase nenhum ganho na chance (2026-10-20).
       tabela: Object.fromEntries([...confrontosCascata[i].keys()].map((nome) => [nome, tabelaDeConfrontos(efeitos(nome))])),
       // A força de todo brawler, não só de quem tem partidas pra tier list. Sem ela, no
       // Draft quem ficava de fora contava como mediano, e esses ganham 47%.
-      forca: Object.fromEntries([...forca].map(([nome, delta]) => [nome, r4(delta)])),
+      forca: emObjeto(forca),
       // O Draft ordena por esta (notaNoDraft, no draft.mjs) e calcula a chance pela forca.
-      nota: Object.fromEntries([...nota].map(([nome, v]) => [nome, r4(v)])),
+      nota: emObjeto(nota),
     };
   });
   return { parte: { desde, dias: DIAS_PERIODO, meiaVida: MEIA_VIDA, rank, mapas }, patches };

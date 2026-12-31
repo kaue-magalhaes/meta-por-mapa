@@ -21,13 +21,18 @@ export const SD_SEM_MARGEM = 0.03;
 // (1,9 ponto, medido em 2026-11-01). Abaixo disso a linha diz "nada claro".
 export const CORTE_LEITURA = 0.015;
 
+// A força que a tabela de confrontos já desconta de cada adversário. Nas ligas abaixo do
+// Lendário+ a tabela é a do Lendário+, e a força dele vem em forcaDosConfrontos; somar de
+// volta a força da própria liga mudaria o confronto. No Lendário+ as duas são a mesma.
+const forcaNoConfronto = (m, nome) => (m.forcaDosConfrontos ?? m.forca)[nome] ?? 0;
+
 // Quanto um brawler soma na nota do time dele contra esses inimigos: a força no mapa e,
 // pra cada inimigo, a linha dele contra o inimigo menos a do inimigo contra ele. O
 // confronto entra com a força do inimigo de volta, porque a tabela já a desconta.
 // Brawler fora do mapa e confronto sem número contam zero.
 export function pesoNoDraft(m) {
   const f = (n) => m.forca[n] ?? 0;
-  const contra = (x, e) => (m.tabela?.[x]?.[e] == null ? 0 : m.tabela[x][e] + f(e));
+  const contra = (x, e) => (m.tabela?.[x]?.[e] == null ? 0 : m.tabela[x][e] + forcaNoConfronto(m, e));
   return (x, inimigos) => COEF_FORCA * f(x) + COEF_CONFRONTO * inimigos.reduce((s, e) => s + contra(x, e) - contra(e, x), 0);
 }
 
@@ -47,8 +52,7 @@ export function notaNoDraft(m) {
 // aqui isso esconderia par forte que só tem número de um lado, como o Griff contra o
 // Mortis no Layer Cake. null quando nenhuma das duas existe.
 export function confrontoLido(m, x, e) {
-  const f = (n) => m.forca[n] ?? 0;
-  const linha = (a, b) => (m.tabela?.[a]?.[b] == null ? null : m.tabela[a][b] + f(b));
+  const linha = (a, b) => (m.tabela?.[a]?.[b] == null ? null : m.tabela[a][b] + forcaNoConfronto(m, b));
   const ida = linha(x, e);
   const volta = linha(e, x);
   const lados = [ida, volta == null ? null : -volta].filter((v) => v != null);
