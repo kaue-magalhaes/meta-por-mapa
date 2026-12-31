@@ -87,3 +87,26 @@ export const SELOS = {
   nicho: { titulo: 'Nicho', texto: TEXTO_NICHO, vale: nicho },
 };
 export const selosDe = (b, m) => Object.entries(SELOS).filter(([, s]) => s.vale(b, m)).map(([chave, s]) => ({ chave, ...s }));
+
+// O aviso no topo de um mapa com lista curta, ou null. todos: quantos brawlers há nos dados;
+// nomeDe: o nome como a página mostra.
+// Avisa quando a lista tem menos da metade deles (decisão do Kauê, 31/12/2026). Nos dados de
+// 30/12 eram 24 dos 230 mapas do Troféu, com 53 brawlers ou menos, fora os 5 de evento; o
+// mapa seguinte tinha 61.
+// Lista curta que soma todas as escolhas do mapa não é falta de dado: é evento em que o jogo
+// dá os brawlers. Nos 5 mapas 2x2 assim, só há Ruby e Rey, cada um com metade das escolhas.
+// O mapa estimado já tem o aviso dele, na página, mesmo se for evento: com menos de 1.000
+// escolhas não dá para afirmar que ninguém mais joga ali.
+export const LISTA_CURTA = 0.5;
+const MAX_FIXOS = 5; // acima disso os nomes não cabem no aviso; o maior caso visto tem 2
+export function avisoDaLista(m, todos, nomeDe = (nome) => nome) {
+  const quantos = m.brawlers.length;
+  if (m.estimada || !quantos || quantos >= todos * LISTA_CURTA) return null;
+  // Cada n e o total vêm arredondados: a soma pode não bater certinho.
+  const naLista = m.brawlers.reduce((soma, b) => soma + b.n, 0);
+  if (quantos <= MAX_FIXOS && naLista >= m.total - quantos) {
+    const nomes = new Intl.ListFormat('pt-BR').format(m.brawlers.map((b) => nomeDe(b.nome)).sort());
+    return `Evento com brawlers fixos: aqui todo mundo joga com ${nomes}`;
+  }
+  return `Poucos dados: só ${quantos} dos ${todos} brawlers ${quantos === 1 ? 'tem' : 'têm'} partidas suficientes aqui`;
+}
