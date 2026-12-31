@@ -126,13 +126,38 @@ export function somar(a, b, fator = 1) {
   return saida;
 }
 
-// O BTN soma as partidas em blocos de duas semanas, rotulados pelo dia em que o bloco
-// termina. Pro peso por idade, cada bloco vira uma linha por dia, com as partidas
-// divididas igualmente; o bloco em andamento divide só pelos dias que já passaram.
-// de e ate guardam o bloco de origem: o efeitoDosPatches não mede no bloco do patch.
+// As partidas entram em blocos de duas semanas, rotulados pelo dia em que o bloco termina.
+// A API antiga do BTN já agrupava assim; na v1 é a coleta que pede um bloco por vez.
 const DIAS_BLOCO = 14;
 const diaMais = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 
+// Os blocos com rótulo no dia pedido ou depois, até o que está em andamento, do mais velho
+// ao mais novo: { rotulo, de, ate }, com de e ate inclusive. A grade são segundas de 14 em
+// 14 dias, igual em todo rótulo que o BTN mandou de outubro a dezembro de 2026. A API v1 não
+// tem o bloco como dimensão, então cada bloco é um pedido com since e until. O dia do BTN
+// começa às 08:00 UTC: antes disso, na segunda da troca, o bloco novo ainda não existe.
+const ROTULO_CONHECIDO = '2026-12-21';
+const HORA_DO_DIA_BTN = 8;
+
+export function blocosDesde(dia, agora) {
+  const hoje = new Date(agora - HORA_DO_DIA_BTN * 36e5).toISOString().slice(0, 10);
+  const distancia = (Date.parse(`${dia}T00:00:00Z`) - Date.parse(`${ROTULO_CONHECIDO}T00:00:00Z`)) / 864e5;
+  const saida = [];
+  for (let rotulo = diaMais(ROTULO_CONHECIDO, Math.ceil(distancia / DIAS_BLOCO) * DIAS_BLOCO); ; rotulo = diaMais(rotulo, DIAS_BLOCO)) {
+    const de = diaMais(rotulo, -DIAS_BLOCO);
+    if (de > hoje) return saida;
+    const fim = diaMais(rotulo, -1);
+    saida.push({ rotulo, de, ate: fim < hoje ? fim : hoje });
+  }
+}
+
+// Quantos brawlers cabem num pedido de duplas ou confrontos: cada um dá até uma linha por
+// brawler do outro lado em cada lugar (mapa ou modo).
+export const brawlersPorPedido = (lugares, brawlers, limite) => Math.max(1, Math.floor(limite / (lugares * brawlers)));
+
+// Pro peso por idade, cada bloco vira uma linha por dia, com as partidas divididas
+// igualmente; o bloco em andamento divide só pelos dias que já passaram. de e ate guardam o
+// bloco de origem: o efeitoDosPatches não mede no bloco do patch.
 export function diasDosBlocos(linhas, agora) {
   const hoje = new Date(agora).toISOString().slice(0, 10);
   const saida = [];
@@ -187,9 +212,9 @@ export function pesarPorIdade(linhas, agora, patches = new Map(), meiaVida = MEI
   }));
 }
 
-// Nomes de mapa em grupos de até porGrupo, cada nome num grupo só, pra dividir uma
-// consulta grande em pedidos que caibam no limite de linhas do BTN.
-export function gruposDeMapas(nomes, porGrupo) {
+// Nomes (de mapa ou de brawler) em grupos de até porGrupo, cada nome num grupo só, pra
+// dividir uma consulta grande em pedidos que caibam no limite de linhas do BTN.
+export function emGrupos(nomes, porGrupo) {
   const unicos = [...new Set(nomes)];
   return Array.from({ length: Math.ceil(unicos.length / porGrupo) }, (_, i) => unicos.slice(i * porGrupo, (i + 1) * porGrupo));
 }
@@ -410,8 +435,8 @@ export function mapasNoAr(linhas, desde) {
 }
 
 // Mapas da aba Especial do jogo, como 'modo|mapa', das linhas do BTN { mode, map, eventId,
-// timestamp }. A API oficial não lista essa aba, e o BTN mistura todas as partidas, inclusive
-// as do Ranqueado; por isso só entra modo fora de modosFora (os da API e os do Ranqueado).
+// timestamp }. A API oficial não lista essa aba, e as linhas trazem também a rotação normal;
+// por isso só entra modo fora de modosFora (os da API e os do Ranqueado).
 // Cada evento tem um mapa por vez, então vale o de partida mais recente do modo. O mapa do
 // evento troca em hora diferente da rotação normal (em 09/11, nas horas pares de Brasília),
 // e pegar o mais recente dispensa adivinhar a hora da troca. Modo sem partida na última

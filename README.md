@@ -16,10 +16,12 @@ site oficial da Supercell.
 `deploy/publicar.sh` espera a rede, roda os testes, gera e publica na branch `gh-pages`, que o GitHub Pages serve.
 Um timer do systemd (`deploy/meta-por-mapa.timer`) roda isso a cada hora.
 
-As estatísticas do Brawl Time Ninja são coletadas uma vez por dia, com o token que o
-dono do site cedeu, em `~/.config/brawltime-ninja/token`. Cada pedido leva o nome do
-projeto e um contato, e os pedidos saem um a cada 20 segundos. Nas outras rodadas
-muda só a rotação do troféu.
+As estatísticas vêm da API pública do Brawl Time Ninja, a v1 (`api.brawltime.ninja`), uma
+vez por dia, com o token que o dono do site cedeu, em `~/.config/brawltime-ninja/token`.
+Cada pedido leva o nome do projeto e um contato, e os pedidos saem um a cada 10 segundos:
+97 por coleta, pela conta com os números de 30/12/2026, uns 16 minutos. A cota é de 3.000 créditos por dia e volta às
+21h de Brasília; o fim do log de cada rodada diz quantos sobraram. Nas outras rodadas muda
+só a rotação do troféu, com um pedido para a aba Especial.
 
 A publicação roda numa máquina de casa, e não no GitHub Actions: o Brawl Time Ninja
 fica atrás do Cloudflare, que barra os servidores do GitHub.
@@ -68,7 +70,7 @@ As opções estão no começo de `atualizar.mjs`. O padrão fica em `config.json
 
 Logo depois de um patch, quase todas as partidas do período são de antes dele, e a lista do ranqueado erra justamente nos brawlers alterados. Para corrigir isso, anote o patch em `patches`, no `config.json`: a data (dia do patch, em UTC) e, para cada brawler alterado, a direção (`nerf`, `buff` ou `misto`) e o tamanho (`pequena`, `media` ou `grande`), lidos nas notas.
 
-As partidas de antes do patch andam o efeito estimado dele, igual em todos os mapas, e o dia do patch sai. O Brawl Time Ninja dá as partidas em blocos de duas semanas, então elas são divididas igualmente pelos dias do bloco; o bloco que tem o patch no meio não entra na medida do efeito. O efeito começa no tamanho típico daquela mudança (`CHUTE_PATCH` em `calculo.mjs`) e vira o efeito medido conforme chegam os dias de depois. Brawler alterado em dois patches seguidos anda a soma dos dois. Cada efeito é medido só até o patch seguinte, então dois patches a menos de duas semanas um do outro ficam no tamanho típico até chegar um bloco inteiro depois do segundo. Patch que já saiu das 6 semanas pode ser apagado da lista.
+As partidas de antes do patch andam o efeito estimado dele, igual em todos os mapas, e o dia do patch sai. A coleta pede as partidas em blocos de duas semanas, então elas são divididas igualmente pelos dias do bloco; o bloco que tem o patch no meio não entra na medida do efeito. O efeito começa no tamanho típico daquela mudança (`CHUTE_PATCH` em `calculo.mjs`) e vira o efeito medido conforme chegam os dias de depois. Brawler alterado em dois patches seguidos anda a soma dos dois. Cada efeito é medido só até o patch seguinte, então dois patches a menos de duas semanas um do outro ficam no tamanho típico até chegar um bloco inteiro depois do segundo. Patch que já saiu das 6 semanas pode ser apagado da lista.
 
 ## Virada da temporada do Ranqueado
 

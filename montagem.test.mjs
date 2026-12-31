@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listaDoMapa, mapasDoRanqueado, mapasDoTrofeu, montarRanqueado, montarTrofeu, deveColetar, pesoDaParte, MIN_PARTIDAS } from './montagem.mjs';
+import { listaDoMapa, mapasDoRanqueado, mapasDoTrofeu, montarRanqueado, montarTrofeu, separarPorModo, deveColetar, pesoDaParte, MIN_PARTIDAS } from './montagem.mjs';
 
 // Um dia de referência para todas as contas com idade. Os blocos do BTN terminam no dia do
 // rótulo (season); o de 24/11 cobre de 10/11 a 23/11.
@@ -73,24 +73,39 @@ test('mapasDoRanqueado recusa lista com menos de 10 mapas', () => {
 });
 
 test('mapasDoTrofeu corta mapa com pouca partida e põe o da rotação mesmo sem partida', () => {
-  const linha = (mode, map, picks, extra = {}) => ({ mode, map, picks, trophyChange: 1, eventId: 7, ...extra });
+  const linha = (mode, map, picks, extra = {}) => ({ mode, map, picks, eventId: 7, ...extra });
   const { lista, modos, naRotacao } = mapasDoTrofeu([
     linha('brawlBall', 'Grande', 9000),
     linha('brawlBall', 'Pequeno', 100),
     linha('gemGrab', 'Mina', 4000),
     linha('gemGrab', 'Competição', 9000, { eventId: 0 }),
-    linha('heist', 'Sem troféu', 9000, { trophyChange: null }),
   ], new Set(['brawlBall|Pequeno', 'heist|Cofre']));
   // Os mapas com partidas vêm em ordem de modo e nome; os que só entram pela rotação, no fim.
   assert.deepEqual(lista.map((m) => `${m.mapa}${m.rotacao ? '*' : ''}`), ['Grande', 'Mina', 'Pequeno*']);
-  // O heist não tem mapa com variação de troféu, então o mapa dele na rotação não entra.
+  // O heist não tem nenhum mapa com partida, então o mapa dele na rotação não entra.
   assert.deepEqual(naRotacao, ['brawlBall|Pequeno']);
   // Os modos do mais jogado ao menos.
   assert.deepEqual(modos, ['brawlBall', 'gemGrab']);
+  // O mapa que só entra pela rotação leva o id que o BTN mandou, pra imagem.
+  assert.equal(lista.at(-1).id, 7);
 });
 
-test('mapasDoTrofeu sem nenhuma variação de troféu falha alto', () => {
-  assert.throws(() => mapasDoTrofeu([{ mode: 'gemGrab', map: 'A', picks: 9000, trophyChange: null, eventId: 1 }], null), /nenhum modo/);
+test('mapasDoTrofeu mantém o mapa que não dá troféu, com a variação nula da API v1', () => {
+  const linhas = [
+    { mode: 'treasureHunt', map: 'Brawl Starrgate', picks: 984423, eventId: 5, trophyChange: null },
+    { mode: 'brawlBall', map: 'Super Beach', picks: 2085741, eventId: 6 },
+  ];
+  assert.deepEqual(mapasDoTrofeu(linhas, null).lista.map((m) => m.mapa), ['Super Beach', 'Brawl Starrgate']);
+});
+
+test('separarPorModo dá lista vazia ao modo sem linha, e a montagem aceita', () => {
+  const linha = { mode: 'gemGrab', brawler: 'COLT', ally: 'BEA' };
+  const m = separarPorModo(['gemGrab', 'soloShowdown'], [linha, { mode: 'outro' }]);
+  assert.deepEqual([...m], [['gemGrab', [linha]], ['soloShowdown', []]]);
+});
+
+test('mapasDoTrofeu sem nenhum mapa falha alto', () => {
+  assert.throws(() => mapasDoTrofeu([{ mode: 'gemGrab', map: 'A', picks: 9000, eventId: 0 }], null), /nenhum mapa/);
 });
 
 test('deveColetar: uma vez a cada 23 horas, ou a parte pedida no --parte', () => {
@@ -106,7 +121,7 @@ const NOMES = ['SHELLY', 'COLT', 'BULL', 'PIPER'];
 const TAXAS = { SHELLY: 0.54, COLT: 0.47, BULL: 0.5, PIPER: 0.52 };
 const deModo = (picks) => NOMES.map((brawler) => ({ brawler, mode: 'gemGrab', season: BLOCO, picks, winRate: TAXAS[brawler] }));
 const deMapa = (map, picks) => NOMES.map((brawler) => ({ brawler, mode: 'gemGrab', map, season: BLOCO, picks, winRate: TAXAS[brawler] + (map === 'A' ? 0.01 : -0.01) }));
-const pares = (map, outro, picks, wr) => NOMES.flatMap((brawler) => NOMES.map((o) => ({ brawler, [outro]: o, map, picks, winRate: wr(brawler, o) })));
+const pares = (map, outro, picks, wr) => NOMES.flatMap((brawler) => NOMES.map((o) => ({ brawler, [outro]: o, mode: 'gemGrab', map, picks, winRate: wr(brawler, o) })));
 
 test('montarRanqueado monta a parte com margem, duplas e counters de todos os mapas', () => {
   const { parte, patches } = montarRanqueado({
