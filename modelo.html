@@ -3532,6 +3532,9 @@ window.addEventListener('hashchange', () => {
 // depois não troca o mapa de volta. Link aberto com o modo ligado também chega aqui: o modo
 // fecha, e o hashchange abre o mapa do link.
 window.addEventListener('popstate', () => {
+  // Avançar até a entrada do modo já fechado: ela vira entrada comum, e reabrir o modo põe
+  // outra, com a marca na de baixo.
+  if (!saindoDoDraft && !draftAberto() && naEntradaDoDraft()) return history.replaceState(null, '');
   if (!saindoDoDraft && (!draftAberto() || naEntradaDoDraft())) return;
   const voltou = saindoDoDraft || history.state?.antesDoDraft === true;
   saindoDoDraft = false;

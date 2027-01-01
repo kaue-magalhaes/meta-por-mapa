@@ -95,10 +95,9 @@ test('a versão nova é conferida na volta para a aba e a cada 10 minutos', () =
 const mapa = (parte, nome) => ({ parte, modo: 'gemGrab', mapa: nome });
 // O histórico do navegador: link novo põe uma entrada sem estado e dispara popstate e depois
 // hashchange, nesta ordem (visto no Chrome em 01/01/2027); o voltar faz o mesmo, mais tarde.
-function navegador(hash) {
+function navegador(...entradas) {
   const ouvintes = {};
-  const entradas = [{ hash, state: null }];
-  let i = 0;
+  let i = entradas.length - 1;
   const vaiPara = (n) => {
     const antes = entradas[i].hash;
     i = n;
@@ -114,16 +113,17 @@ function navegador(hash) {
       replaceState: (state, _t, url) => { entradas[i] = { hash: url || entradas[i].hash, state }; },
       pushState: (state, _t, url) => { entradas.splice(++i, Infinity, { hash: url || entradas[i - 1].hash, state }); },
       back: () => setImmediate(() => vaiPara(i - 1)),
+      forward: () => setImmediate(() => vaiPara(i + 1)),
     },
     link: (h) => { entradas.splice(i + 1, Infinity, { hash: h, state: null }); vaiPara(i + 1); },
   };
 }
-function paginaComLinks({ hash = '#ranqueado-gemgrab-hard-rock-mine', lembrado = null } = {}) {
+function paginaComLinks({ hash = '#ranqueado-gemgrab-hard-rock-mine', lembrado = null, entradas = [{ hash, state: null }], draftLembrado = false } = {}) {
   const nada = () => {};
   const hard = mapa('ranqueado', 'Hard Rock Mine');
   const double = mapa('ranqueado', 'Double Swoosh');
   const doTrofeu = [mapa('trofeu', 'Undermine'), mapa('trofeu', 'Crystal Arcade')];
-  const nav = navegador(hash);
+  const nav = navegador(...entradas);
   const elemento = { focus: nada, classList: { add: nada, remove: nada } };
   let chegou;
   const p = {
@@ -134,7 +134,7 @@ function paginaComLinks({ hash = '#ranqueado-gemgrab-hard-rock-mine', lembrado =
     carregarTrofeu: () => p.pedido ??= new Promise((r) => { chegou = () => { p.TODOS.push(...doTrofeu); r(); }; }),
     temDraft: (m) => m.parte === 'ranqueado', modoDraft: { hidden: true }, draftAberto: () => !p.modoDraft.hidden,
     fecharDraft: () => { p.modoDraft.hidden = true; },
-    lembrarModo: nada, modoLembrado: () => false, antesDoDraft: null, scrollY: 0, scrollTo: nada, telaLarga: { matches: true }, caixaDraft: elemento,
+    lembrarModo: nada, modoLembrado: () => draftLembrado, antesDoDraft: null, scrollY: 0, scrollTo: nada, telaLarga: { matches: true }, caixaDraft: elemento,
     document: { activeElement: null, body: elemento, documentElement: elemento, getElementById: () => elemento },
   };
   for (const f of ['desligarVoz', 'novaPartida', 'info', 'desenharCapa', 'desenharFicha', 'desenharLista', 'desenharEstudo', 'desenharDraft', 'fecharFolha', 'fecharBalao', 'andarVez', 'mudouPartida']) p[f] = nada;
@@ -145,7 +145,7 @@ function paginaComLinks({ hash = '#ranqueado-gemgrab-hard-rock-mine', lembrado =
     /^function sairDoDraft\([\s\S]*?^\}/m,
     /^let escolha = .*\nfunction selecionar\([\s\S]*?^\}/m,
     /^const porChave = [\s\S]*?^function abrirPrimeiro\([\s\S]*?^\}/m,
-  ].map(trecho).join('\n'), p);
+  ].map(trecho).join('\n') + `\nfunction abertura() { ${trecho(/^const hashInicial = [\s\S]*?^  : abrirPrimeiro\(\);/m)} }`, p);
   // Pegas antes do Object.assign, que troca algumas delas por atalhos de mesmo nome.
   const { chave, selecionar, sairDoDraft } = vm.runInContext('({ chave, selecionar, sairDoDraft })', p);
   return Object.assign(p, {
@@ -154,6 +154,7 @@ function paginaComLinks({ hash = '#ranqueado-gemgrab-hard-rock-mine', lembrado =
     abrirSozinha: (m) => selecionar(m, false),
     sairDoDraft: async () => { sairDoDraft(); await respira(); },
     voltar: async () => { nav.history.back(); await respira(); },
+    avancar: async () => { nav.history.forward(); await respira(); },
     trofeuChega: async () => { chegou(); await respira(); },
     endereco: (m) => '#' + chave(m),
   });
@@ -270,6 +271,47 @@ test('entrar no Draft cancela o link do Troféu que ainda carrega, e o endereço
   assert.equal(p.location.hash, p.endereco(p.hard));
   await p.voltar();
   assert.equal(p.atual, p.hard);
+});
+
+// Achado das revisões do Claude e do Astra em 01/01/2027: a partida marcada se perdia.
+test('voltar, avançar e reabrir o Draft: o voltar seguinte ainda fica no mapa da tela', async () => {
+  const p = paginaComLinks();
+  p.abrirDraft();
+  p.tocar(p.double);
+  await p.voltar();
+  await p.avancar();
+  p.abrirDraft();
+  p.tocar(p.hard);
+  await p.voltar();
+  assert.equal(p.draftAberto(), false);
+  assert.equal(p.atual, p.hard);
+});
+
+test('F5 no meio do Draft reabre o modo sem entrada nova, e o voltar fica no mapa da tela', async () => {
+  const [antes, noDraft] = ['#ranqueado-gemgrab-hard-rock-mine', '#ranqueado-gemgrab-double-swoosh'];
+  const p = paginaComLinks({ draftLembrado: true, entradas: [{ hash: antes, state: { antesDoDraft: true } }, { hash: noDraft, state: { draft: true } }] });
+  p.abertura();
+  assert.equal(p.draftAberto(), true);
+  assert.equal(p.entradas.length, 2);
+  await p.voltar();
+  assert.equal(p.draftAberto(), false);
+  assert.equal(p.atual, p.double);
+});
+
+test('link aberto depois de sair do Draft e entrar de novo não se perde', async () => {
+  const p = paginaComLinks();
+  p.abrirDraft();
+  await p.sairDoDraft();
+  p.abrirDraft();
+  p.abrirLink(p.double);
+  assert.equal(p.atual, p.double);
+});
+
+test('página aberta num link codificado do Troféu espera os mapas e abre o certo', async () => {
+  const p = paginaComLinks({ hash: '#trofeu%2Dgemgrab-crystal-arcade' });
+  p.abertura();
+  await p.trofeuChega();
+  assert.equal(p.atual, p.doTrofeu[1]);
 });
 
 // ---------- Perfil que chega antes do primeiro mapa ----------
