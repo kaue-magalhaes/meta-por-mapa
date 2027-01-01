@@ -143,6 +143,26 @@ test('o Draft abre, marca quem foi tocado, recomenda e guarda a partida', async 
   ficaDePe(p);
 });
 
+// ---------- O navegador de mentira ----------
+
+// Em 01/01/2027, comparar um elemento e falhar passou de 6 GB de memória. A mensagem curta
+// é o que mostra que a árvore da página não entra nela.
+test('comparação de elemento que falha dá uma mensagem curta', async () => {
+  const p = await abrir();
+  let erro;
+  const pequeno = p.document.createElement('p');
+  p.document.body.append(pequeno);
+  assert.deepEqual(Object.keys(pequeno), ['tag']);
+  try { assert.equal(pequeno, null); } catch (e) { erro = e; }
+  assert.ok(erro.message.length < 200, `mensagem com ${erro.message.length} letras`);
+});
+
+test('página com etiqueta que não fecha dá erro, sem ficar lendo para sempre', () => {
+  for (const html of ['<html><script>let a', '<html><style>p {', '<html><main>']) {
+    assert.throws(() => criarNavegador(html, {}), /HTML torto/);
+  }
+});
+
 // ---------- Dado salvo estragado ----------
 
 // O que está salvo volta a cada visita: se um valor torto derruba o script, a página nunca

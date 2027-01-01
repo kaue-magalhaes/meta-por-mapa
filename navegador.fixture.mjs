@@ -27,6 +27,10 @@ class Elemento {
       contains: (n) => classes().has(n),
       toggle: (n, liga = !classes().has(n)) => { troca((s) => (liga ? s.add(n) : s.delete(n))); return liga; },
     };
+    // Teste que compara um elemento e falha escreve na mensagem tudo o que ele mostra. Com as
+    // ligações à vista, o Node escrevia a árvore inteira, ida e volta, até passar de 6 GB de
+    // memória (01/01/2027). Escondidas, sai só a etiqueta.
+    for (const k of Object.keys(this)) if (k !== 'tag') Object.defineProperty(this, k, { enumerable: false });
   }
   getAttribute(n) { return this.atributos.get(n) ?? null; }
   setAttribute(n, v) { this.atributos.set(n, String(v)); }
@@ -100,6 +104,8 @@ function ler(html, raiz) {
       if (sozinho || SEM_FIM.has(e.tag)) continue;
       if (e.tag === 'script' || e.tag === 'style') {
         const fim = html.indexOf(`</${e.tag}>`, marca.lastIndex);
+        // Sem este erro, a leitura voltaria ao começo do arquivo e não acabaria mais.
+        if (fim < 0) throw new Error(`HTML torto: <${e.tag}> não fecha`);
         e.nos = [html.slice(marca.lastIndex, fim)];
         marca.lastIndex = fim + e.tag.length + 3;
       } else pai = e;
