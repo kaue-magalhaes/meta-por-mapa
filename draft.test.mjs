@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COEF_FORCA, COEF_CONFRONTO, FORCA_VEZES_CONFRONTO, SD_SEM_MARGEM, pesoNoDraft, confrontoLido, recomendar, comEmpate, countersLivres, desempatar, chanceDoTime, leitura, maiorPerigo, quemGanhaDele, compactarTabela, expandirTabela } from './draft.mjs';
+import { COEF_FORCA, COEF_CONFRONTO, FORCA_VEZES_CONFRONTO, SD_SEM_MARGEM, pesoNoDraft, confrontoLido, recomendar, comEmpate, countersLivres, desempatar, chanceDoTime, leitura, maiorPerigo, quemGanhaDele, compactarTabela, expandirTabela, mapaNaLiga, regrasDaLiga } from './draft.mjs';
 
 // Mapa de brinquedo. A ganha de E por uma ponta (+0,01) e perde pela outra (E contra A
 // +0,03, com a força de A de volta): pela conta da nota, A perde de E. B ganha de E e de F
@@ -259,4 +259,28 @@ test('pesoNoDraft usa a força da liga no brawler e a do Lendário+ no confronto
   assert.ok(Math.abs(liga('A', []) - COEF_FORCA * -0.05) < 1e-12);
   const confronto = (peso) => peso('A', ['E', 'F']) - peso('A', []);
   assert.ok(Math.abs(confronto(liga) - confronto(topo)) < 1e-12);
+});
+
+test('mapaNaLiga: a lista e a força são da liga; duplas, counters e id, do Lendário+', () => {
+  const topo = { ...brinquedo, parte: 'ranqueado', modo: 'gemGrab', mapa: 'A', id: 7, estimada: true, brawlers: [{ nome: 'A' }], confrontos: { A: {} }, melhoresDuplas: [1], pioresDuplas: [2] };
+  const daLiga = { modo: 'gemGrab', mapa: 'A', partidas: 9, brawlers: [{ nome: 'B' }], forca: { A: 0.5 }, nota: { A: 0.4 } };
+  const m = mapaNaLiga(daLiga, topo);
+  assert.deepEqual([m.brawlers, m.partidas, m.forca, m.nota], [daLiga.brawlers, 9, daLiga.forca, daLiga.nota]);
+  assert.deepEqual([m.id, m.parte, m.confrontos, m.tabela, m.melhoresDuplas, m.pioresDuplas], [7, 'ranqueado', topo.confrontos, topo.tabela, [1], [2]]);
+  assert.equal(m.forcaDosConfrontos, topo.forca);
+  // Campo opcional do Lendário+ não passa para a liga: a lista dela não é estimada.
+  assert.ok(!('estimada' in m));
+  // Objeto novo: a maisUsados, no tier.mjs, guarda o resultado por mapa.
+  assert.ok(m !== daLiga && m !== topo);
+});
+
+test('regrasDaLiga: bloqueio do Diamante pra cima, escolha por turnos do Mítico pra cima', () => {
+  const regras = Object.fromEntries(['bronze-prata', 'ouro', 'diamante', 'mitico', 'lendario'].map((id) => [id, regrasDaLiga(id)]));
+  assert.deepEqual(regras, {
+    'bronze-prata': { bloqueio: false, turnos: false },
+    ouro: { bloqueio: false, turnos: false },
+    diamante: { bloqueio: true, turnos: false },
+    mitico: { bloqueio: true, turnos: true },
+    lendario: { bloqueio: true, turnos: true },
+  });
 });

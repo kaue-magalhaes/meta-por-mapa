@@ -233,6 +233,15 @@ mark { background: var(--linha-forte); color: inherit; border-radius: 3px; }
 .capa-meta { margin-top: 10px; font-size: var(--t-pequeno); font-weight: 500; }
 .capa-meta span { display: block; }
 .capa-meta b { font-weight: 800; }
+/* A liga do Ranqueado: um <select> comum, que abre a lista do próprio aparelho. */
+.capa-meta .capa-liga { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 6px; }
+.capa-liga select {
+  min-height: var(--alvo); max-width: 100%; padding: 0 34px 0 12px; border: 0; border-radius: 12px; appearance: none;
+  font: inherit; font-size: max(16px, var(--t-corpo)); font-weight: 800; color: #fff; cursor: pointer;
+  background: rgb(0 0 0 / .28) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 11px center / 15px;
+}
+.capa-liga option { color: #1c1924; background: #fff; }
+.capa-aviso { margin-top: 8px; font-size: var(--t-pequeno); font-weight: 700; text-wrap: pretty; }
 .capa-selos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
 .capa-selo { padding: 3px 10px; border-radius: 99px; font-size: var(--t-pequeno); font-weight: 700; background: rgb(0 0 0 / .22); }
 /* O mesmo mapa em outro modo (Solo, Duo e Trio). */
@@ -444,7 +453,7 @@ mark { background: var(--linha-forte); color: inherit; border-radius: 3px; }
   border-radius: 12px; border: 1.5px solid var(--linha-forte); font-weight: 700; line-height: 1.2; cursor: pointer;
 }
 .bw-draft { margin-top: 22px; }
-.bw-draft-botoes { margin-top: 8px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bw-draft-botoes { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
 .bw-draft-botoes button {
   min-height: 48px; padding: 0 6px; border-radius: 12px; font-weight: 800;
   background: var(--tinta); color: var(--papel-base); box-shadow: 0 3px 0 var(--linha-forte);
@@ -964,7 +973,7 @@ details.mais > summary .seta { margin-left: auto; }
   .capa { margin-left: var(--margem); margin-right: var(--margem); }
   .capa-dentro { gap: 26px; padding: 26px 28px 52px; }
   .capa-meta span { display: inline; }
-  .capa-meta span + span::before { content: " · "; }
+  .capa-meta span + span:not(.capa-amostra)::before { content: " · "; }
   .figurinha .mini-mapa, .figurinha .sem-img { width: 124px; height: 189px; }
   .interruptor { margin-left: 52px; margin-right: 52px; }
   .botao-draft { flex: none; padding-right: 20px; }
@@ -1589,6 +1598,116 @@ function carregarTrofeu() {
 
 let atual = null;
 
+// ---------- Liga do Ranqueado ----------
+// O dados.js traz o Ranqueado do Lendário+ e o nome das outras ligas. A lista de cada uma
+// chega quando alguém a escolhe: o dados-liga-<id>.js chama ligaChegou. Trocar de liga
+// troca os mapas do Ranqueado por objetos novos (mapaNaLiga), e a página inteira lê deles.
+const TOPO = 'lendario';
+const MAPAS_DO_TOPO = DADOS.partes.ranqueado?.mapas ?? [];
+// Sem coleta das ligas, a página fica como antes delas: só o Lendário+, sem a escolha.
+const LIGAS_DAQUI = DADOS.partes.ranqueado?.ligas?.lista ?? [];
+const nomeDaLiga = (id) => LIGAS_DAQUI.find((l) => l.id === id)?.nome ?? 'Lendário+';
+// A liga na tela e a última pedida: quem toca em Ouro e logo em Diamante fica no Diamante,
+// mesmo que o Ouro chegue depois.
+let ligaAtual = TOPO;
+let ligaPedida = TOPO;
+// A frase embaixo da escolha, sobre o download.
+let avisoDaLiga = '';
+const pedidosDeLiga = new Map();
+const chegadas = new Map();
+window.ligaChegou = (id, mapas, versao) => chegadas.get(id)?.(mapas, versao);
+
+function carregarLiga(id) {
+  if (id === TOPO) return Promise.resolve(null);
+  if (!pedidosDeLiga.has(id)) {
+    const s = document.createElement('script');
+    const pedido = new Promise((pronto, falhou) => {
+      // A borda do GitHub Pages ignora o ?v=, e o arquivo pode ser de outra geração. Os
+      // counters são da página, então listas de gerações diferentes não se juntam.
+      chegadas.set(id, (mapas, versao) => {
+        if (versao === VERSAO) return pronto(mapas);
+        conferirVersao(false);
+        falhou(new Error(`dados-liga-${id}.js é de outra versão`));
+      });
+      s.src = `dados-liga-${id}.js?v=${VERSAO}`;
+      s.onerror = () => falhou(new Error(`dados-liga-${id}.js não carregou`));
+      document.head.append(s);
+    });
+    // Se falhar, a próxima escolha tenta de novo.
+    pedido.catch(() => { pedidosDeLiga.delete(id); s.remove(); });
+    pedidosDeLiga.set(id, pedido);
+  }
+  return pedidosDeLiga.get(id);
+}
+
+// Troca os mapas do Ranqueado pelos da liga. Mapa que a liga não tem fica o do Lendário+,
+// e a capa diz isso (ligaSemOMapa).
+function aplicarLiga(id, mapas) {
+  const daLiga = new Map((mapas ?? []).map((m) => [`${m.modo}|${m.mapa}`, m]));
+  DADOS.partes.ranqueado.mapas = MAPAS_DO_TOPO.map((m) => {
+    const dela = daLiga.get(`${m.modo}|${m.mapa}`);
+    return dela ? mapaNaLiga(dela, m) : m;
+  });
+  TODOS.splice(0, TODOS.length, ...Object.values(DADOS.partes).flatMap((p) => p.mapas));
+  ligaAtual = id;
+}
+const ligaSemOMapa = (m) => m.parte === 'ranqueado' && ligaAtual !== TOPO && MAPAS_DO_TOPO.includes(m);
+// "do Lendário+", nas duplas e nos counters, quando a lista é de outra liga.
+const vemDoTopo = (m) => m.parte === 'ranqueado' && ligaAtual !== TOPO;
+
+async function escolherLiga(id) {
+  ligaPedida = id;
+  avisoDaLiga = `Carregando a lista do ${nomeDaLiga(id)}.`;
+  desenharCapa(atual);
+  try {
+    const mapas = await carregarLiga(id);
+    if (ligaPedida !== id) return;
+    avisoDaLiga = '';
+    aplicarLiga(id, mapas);
+    guardar.gravar('liga', id);
+    const k = chave(atual);
+    selecionar(TODOS.find((m) => chave(m) === k), false);
+  } catch {
+    if (ligaPedida !== id) return;
+    ligaPedida = ligaAtual;
+    avisoDaLiga = `Não deu para carregar a lista do ${nomeDaLiga(id)}. Esta é a do ${nomeDaLiga(ligaAtual)}.`;
+    desenharCapa(atual);
+  }
+}
+
+// Na abertura, a liga guardada chega antes do primeiro desenho. Se falhar, a página abre no
+// Lendário+ e diz por quê; a liga continua guardada para a próxima visita.
+async function carregarLigaGuardada() {
+  const id = guardar.ler('liga', TOPO);
+  if (!LIGAS_DAQUI.some((l) => l.id === id)) return;
+  try {
+    aplicarLiga(id, await carregarLiga(id));
+    ligaPedida = id;
+  } catch {
+    avisoDaLiga = `Não deu para carregar a lista do ${nomeDaLiga(id)}. Esta é a do ${nomeDaLiga(TOPO)}.`;
+  }
+}
+
+// A escolha de liga na capa, e a frase dela quando há algo a dizer.
+function escolhaDeLiga(m) {
+  if (m.parte !== 'ranqueado' || !LIGAS_DAQUI.length) return '';
+  const opcoes = [...LIGAS_DAQUI, { id: TOPO, nome: nomeDaLiga(TOPO) }];
+  return `<span class="capa-liga"><label for="liga">Partidas do</label><select id="liga">${opcoes.map((l) =>
+    `<option value="${l.id}"${l.id === ligaPedida ? ' selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></span>`;
+}
+// As ligas são coletadas minutos depois do Lendário+. Mais de duas horas de diferença quer
+// dizer que a coleta delas falhou e ficou a lista de outro dia.
+const LIGA_VELHA = 2 * 36e5;
+function fraseDaLiga(m) {
+  if (m.parte !== 'ranqueado') return '';
+  if (avisoDaLiga) return avisoDaLiga;
+  if (ligaAtual === TOPO) return '';
+  if (ligaSemOMapa(m)) return `Ainda sem partidas do ${nomeDaLiga(ligaAtual)} neste mapa. Esta é a lista do ${nomeDaLiga(TOPO)}.`;
+  const { geradoEm, ligas } = DADOS.partes.ranqueado;
+  if (Date.parse(geradoEm) - Date.parse(ligas.geradoEm) <= LIGA_VELHA) return '';
+  return `Lista de ${new Date(ligas.geradoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora(ligas.geradoEm)}: a coleta mais nova desta liga falhou.`;
+}
+
 // A rotação do troféu é refeita de hora em hora; as estatísticas, uma vez por dia.
 const quandoRot = (parte) => hora((parte === 'trofeu' && rotacao.em) || DADOS.partes[parte].geradoEm);
 const modosDa = (parte) => [...new Set(DADOS.partes[parte].mapas.map((m) => m.modo))]
@@ -1607,7 +1726,7 @@ function primeiroDa(parte) {
 function recorte(parte) {
   const p = DADOS.partes[parte];
   return parte === 'ranqueado'
-    ? ['Ranqueado', `${RANKS[p.rank] ?? 'faixa ' + p.rank} ou acima`]
+    ? ['Ranqueado', ligaAtual === TOPO ? `${RANKS[p.rank] ?? 'faixa ' + p.rank} ou acima` : `só ${nomeDaLiga(ligaAtual)}`]
     : ['Troféu', `brawler com ${milhar(p.faixa * 100)} troféus ou mais`];
 }
 
@@ -1680,6 +1799,10 @@ function desenharCapa(m) {
   ].filter(Boolean).join('');
 
   const capa = document.getElementById('capa');
+  const liga = escolhaDeLiga(m);
+  const frase = fraseDaLiga(m);
+  // O <select> é refeito a cada desenho: quem trocou de liga pelo teclado continua nele.
+  const focoNaLiga = document.activeElement?.id === 'liga';
   capa.innerHTML = `
     ${Number.isInteger(icone) ? `<img class="capa-marca" src="img/modo/${icone}.png" width="190" height="190" alt="">` : ''}
     <div class="capa-dentro">
@@ -1688,10 +1811,12 @@ function desenharCapa(m) {
         <p class="capa-modo">${iconeModo(m.modo, 22, true)}${esc(modoPt(m.modo))}</p>
         <h1 class="capa-nome" style="--letras:${letras}">${esc(nome)}</h1>
         ${en ? `<p class="capa-en" lang="en">${esc(en)}</p>` : ''}
-        <p class="capa-meta"><span>${recorte(m.parte).join(' · ')}</span><span>${amostra}</span></p>
+        ${liga ? `<div class="capa-meta">${liga}<span class="capa-amostra">${amostra}</span></div>` : `<p class="capa-meta"><span>${recorte(m.parte).join(' · ')}</span><span>${amostra}</span></p>`}
+        ${frase ? `<p class="capa-aviso" role="status">${esc(frase)}</p>` : ''}
         ${selos ? `<div class="capa-selos">${selos}</div>` : ''}
       </div>
     </div>`;
+  if (focoNaLiga) document.getElementById('liga')?.focus({ preventScroll: true });
   // A cor do modo tinge a página inteira.
   document.documentElement.style.setProperty('--modo', corModo(m.modo));
 
@@ -1873,7 +1998,7 @@ document.addEventListener('keydown', (e) => {
   abrirTrocarMapa();
 });
 
-// ---------- Draft (Mítico pra cima, escolha por turnos) ----------
+// ---------- Draft (Diamante pra cima; no Diamante, só os bloqueios) ----------
 
 const foraDoDraft = () => new Set([...partida.bloqueios, ...partida.eles, ...partida.nos]);
 // Todo brawler que aparece em alguma parte do site. Só o ranqueado não basta: brawler com
@@ -1959,7 +2084,11 @@ function ehLongo(nome) {
 const modoDraft = document.getElementById('draftModo');
 const caixaDraft = document.getElementById('draftNome');
 // Draft só no ranqueado, e só com a força de todos nos dados (geração parcial não tem).
-const temDraft = (m) => m.parte === 'ranqueado' && !!m.forca;
+// E só nas ligas com bloqueio. No Diamante todos escolhem ao mesmo tempo, sem ver o inimigo:
+// o Draft dele só marca os bloqueios e mostra os melhores que sobraram (Kauê, 01/01/2027).
+const temDraft = (m) => m.parte === 'ranqueado' && !!m.forca && regrasDaLiga(ligaAtual).bloqueio;
+const soBloqueio = () => !regrasDaLiga(ligaAtual).turnos;
+const grupoVale = (grupo) => grupo === 'bloqueios' || !soBloqueio();
 const draftAberto = () => !modoDraft.hidden;
 // Se o grupo (o da vez, quando não vem outro) já não tem vaga.
 const cheio = (grupo = partida.marcando) => partida[grupo].length >= GRUPOS[grupo].max;
@@ -1981,7 +2110,7 @@ function marcar(nome, grupo = partida.marcando) {
 // vaga. Sem nenhum, fica onde está, e a frase da grade diz que o grupo está completo.
 function andarVez() {
   if (!cheio()) return;
-  const proximo = GRUPOS[partida.marcando].depois.find((g) => !cheio(g));
+  const proximo = GRUPOS[partida.marcando].depois.find((g) => grupoVale(g) && !cheio(g));
   if (proximo) partida.marcando = proximo;
 }
 
@@ -1997,6 +2126,14 @@ function desfazer() {
   const ultimo = partida.feitos.at(-1);
   if (ultimo) desmarcar(ultimo.grupo, ultimo.nome);
   return ultimo;
+}
+
+// Quem troca para uma liga sem escolha por turnos fica com os bloqueios e perde as escolhas
+// dos dois times: lá elas não aparecem, e tirariam nomes da lista sem ninguém ver por quê.
+function soOsBloqueios() {
+  for (const g of ['eles', 'nos']) for (const nome of partida[g]) mudar(g, nome, false);
+  partida.marcando = 'bloqueios';
+  salvarPartida();
 }
 
 // Muda a cada partida nova: é como a voz sabe que a resposta que esperava era de outra partida.
@@ -2052,7 +2189,8 @@ function desenharVagas() {
       <ol class="dm-casas" style="--n:${max}">${Array.from({ length: max }, (_, i) => casa(nomes[i], i)).join('')}</ol>
     </section>`;
   };
-  document.getElementById('draftVagas').innerHTML = `${grupo('bloqueios', false)}<div class="dm-times">${grupo('nos', true)}${grupo('eles', true)}</div>`;
+  document.getElementById('draftVagas').innerHTML = grupo('bloqueios', false)
+    + (soBloqueio() ? '' : `<div class="dm-times">${grupo('nos', true)}${grupo('eles', true)}</div>`);
 }
 
 // A grade: os mais escolhidos do mapa que ainda estão livres. Quase sempre o brawler está
@@ -2101,6 +2239,7 @@ function desenharDraft(m) {
   if (!draftAberto()) return;
   desenharBarraDraft(m);
   desenharVagas();
+  desenharTeclas();
   desenharGrade(m);
   desenharResposta(m);
 }
@@ -2272,7 +2411,7 @@ document.addEventListener('keydown', (e) => {
     mudouPartida();
     avisar(`${nomePt(desfeito.nome)} saiu.`);
     focoNaMesa(`[data-marcando="${desfeito.grupo}"]`);
-  } else if (GRUPO_DA_TECLA[e.key]) {
+  } else if (GRUPO_DA_TECLA[e.key] && grupoVale(GRUPO_DA_TECLA[e.key])) {
     e.preventDefault();
     trocarGrupo(GRUPO_DA_TECLA[e.key]);
   }
@@ -2283,8 +2422,11 @@ telaLarga.addEventListener('change', () => desenharDraft(atual));
 // do Draft saem daqui. As de grupo usam os mesmos nomes das vagas.
 const TECLAS_GRUPO = Object.entries(GRUPO_DA_TECLA).map(([tecla, g]) => [tecla, GRUPOS[g].titulo]);
 const TECLAS_OUTRAS = [['Enter', 'marca o primeiro achado'], ['Backspace', 'desfaz'], ['Esc', 'limpa o campo ou sai']];
-document.getElementById('draftTeclas').innerHTML = [...TECLAS_GRUPO, ...TECLAS_OUTRAS]
-  .map(([tecla, faz]) => `<span><kbd>${tecla}</kbd>${faz}</span>`).join('');
+// Só com os bloqueios não há grupo para trocar, e as teclas de grupo somem da legenda.
+function desenharTeclas() {
+  document.getElementById('draftTeclas').innerHTML = [...(soBloqueio() ? [] : TECLAS_GRUPO), ...TECLAS_OUTRAS]
+    .map(([tecla, faz]) => `<span><kbd>${tecla}</kbd>${faz}</span>`).join('');
+}
 
 // ---------- A voz do Draft, em beta ----------
 // Aqui ficam só o microfone, a folha de aviso e a mesa, o que a voz pode fazer com o Draft. O resto
@@ -2309,6 +2451,7 @@ const mesaDaVoz = {
   partida: () => ({ id: numeroDaPartida, mapa: partida.mapa, marcando: partida.marcando, bloqueios: [...partida.bloqueios], eles: [...partida.eles], nos: [...partida.nos] }),
   // Devolve '' ou o motivo da recusa. O que a pessoa digitava na busca continua lá.
   marcar(nome, origem, grupo) {
+    if (!grupoVale(grupo)) return `No ${nomeDaLiga(ligaAtual)}, o Draft só marca os bloqueios.`;
     const onde = ondeEsta(nome);
     if (onde) return `${nomePt(nome)} já está ${NA_PARTIDA[onde]}.`;
     if (cheio(grupo)) return GRUPOS[grupo].cheio;
@@ -2320,7 +2463,7 @@ const mesaDaVoz = {
   desfazer() { const saiu = desfazer(); if (saiu) mudouPartida(); return saiu; },
   desmarcar(grupo, nome) { desmarcar(grupo, nome); mudouPartida(); },
   // O nome que entrou cedo pode ter enchido o grupo antes de a fala acabar: a vez passa adiante.
-  trocarGrupo(grupo) { partida.marcando = grupo; andarVez(); mudouPartida(); },
+  trocarGrupo(grupo) { if (!grupoVale(grupo)) return; partida.marcando = grupo; andarVez(); mudouPartida(); },
   retrato: (nome) => retrato(nome, 40, true),
   nomePt,
   registroPermitido: () => vozRegistra,
@@ -2441,8 +2584,9 @@ const AJUDA = {
   plano: { topico: 'draft', texto: () => [
     'Para cada um do nosso time, o inimigo de quem ele mais ganha (caça) e o que mais ganha dele (evita), em pontos de vitória no confronto direto. No Mítico os confrontos quase não preveem o resultado: a leitura orienta, não promete vitória.'] },
   draft: { topico: 'draft', texto: () => [
-    'Toque em quem saiu, ou digite o nome em "Outro": ele vai para o grupo de borda amarela, e a vez passa sozinha quando o grupo enche. Tocar numa vaga cheia tira o brawler dela.',
-    telaLarga.matches && `No teclado, ${juntar([`${juntar(TECLAS_GRUPO.map(([tecla]) => tecla))} trocam o grupo`,
+    soBloqueio() ? 'Toque em quem foi bloqueado, ou digite o nome em "Outro". Tocar numa vaga cheia tira o brawler dela.'
+      : 'Toque em quem saiu, ou digite o nome em "Outro": ele vai para o grupo de borda amarela, e a vez passa sozinha quando o grupo enche. Tocar numa vaga cheia tira o brawler dela.',
+    telaLarga.matches && `No teclado, ${juntar([...(soBloqueio() ? [] : [`${juntar(TECLAS_GRUPO.map(([tecla]) => tecla))} trocam o grupo`]),
       ...TECLAS_OUTRAS.map(([tecla, faz]) => `${tecla} ${faz}`)])}.`,
   ].filter(Boolean) },
 };
@@ -2484,6 +2628,7 @@ const ASSUNTOS = [
   ] },
   { chave: 'draft', titulo: 'Draft e teclado', texto: () => [
     'Só no Ranqueado. Do Mítico pra cima a escolha é por turnos, e quem escolhe depois já vê o que o inimigo pegou. O botão "Estou no draft" liga o modo Draft. Basta marcar quem o inimigo pegou, com um toque nos mais escolhidos do mapa ou digitando o nome em "Outro"; bloqueios e o nosso time são opcionais e tiram nomes da lista.',
+    LIGAS_DAQUI.length && 'No Diamante tem bloqueio, mas todos escolhem ao mesmo tempo. Lá o Draft só marca os bloqueios e mostra os melhores que sobraram.',
     `"Melhor agora" mostra os 5 melhores pela força no mapa e pelos confrontos com os inimigos já escolhidos: três à vista e mais dois a um toque. A força é a da tier list, com o uso no mapa: brawler que quase ninguém escolhe precisa de confronto muito bom para subir. A chance mostrada usa só a vitória, porque é a conta que foi conferida com partidas reais; por isso um brawler raro de especialista pode dar mais chance que o 1º da lista. Brawler com poucas partidas no mapa aparece com "pouco jogado aqui": a força dele vem quase toda dos outros mapas do mesmo modo. A força pesa quase ${FORCA_VEZES_CONFRONTO} vezes mais que o confronto, porque foi assim que as duas previram o resultado de 33 mil partidas do Mítico pra cima. Os brawlers do seu time não mudam a lista, porque a dupla quase não rende além da força dos dois.`,
     `Enquanto o inimigo tem vaga, cada nome mostra os counters livres que ganham dele: os três piores e quantos sobram. ${textoCountersLivres()} No Pegue, antes de qualquer escolha, cada rosto diz quantos ele tem.`,
     'Quando a diferença entre os primeiros da lista é menor que a margem da conta, eles aparecem marcados como empatados, e entre eles vêm antes os seus fortes, depois quem tem menos counters livres. Nos empatados aparece também o seu recorde de troféus com ele. "Seu forte" é quem você marcou com "Sei jogar" na folha do brawler ou, sem marcação, quem está no quarto de cima dos seus recordes de troféus. A marcação vale mais que o recorde, porque o recorde mede o troféu e não o ranqueado. "Dos seus fortes" mostra os que ficaram fora dos 5, com quantos pontos de chance o time perde em relação ao melhor que você tem no máximo.',
@@ -2509,7 +2654,7 @@ function desenharComo() {
     <p class="como-intro">Cada bloco da página tem um "?" com a explicação curta. Aqui está o texto inteiro, por assunto.</p>
     <div class="topicos">${ASSUNTOS.map(({ chave, titulo, texto }) => `
       <details class="topico" data-topico="${chave}"><summary><span>${esc(titulo)}</span>${SETA}</summary>
-        <div class="topico-corpo">${texto().map((p) => `<p>${p}</p>`).join('')}</div>
+        <div class="topico-corpo">${texto().filter(Boolean).map((p) => `<p>${p}</p>`).join('')}</div>
       </details>`).join('')}</div>`;
 }
 desenharComo();
@@ -2631,7 +2776,7 @@ const subBane = () => `aparece muito e pesa contra ${temLista() || temForte() ? 
 // subtítulo é o motivo do primeiro (quanto ele aparece e de qual opção nossa mais ganha, pelo
 // confrontoLido) e uma nota diz quais opções a ordem protege.
 function blocoBane(m, { fora = new Set(), noDraft = false } = {}) {
-  if (!m.forca) return '';
+  if (!m.forca || !regrasDaLiga(ligaAtual).bloqueio) return '';
   const opcoes = suasEscolhas(m, fora, []).slice(0, 3).map((r) => r.nome);
   const bans = sugerirBloqueios(m, fora, opcoes);
   if (!bans.length) return '';
@@ -2710,7 +2855,7 @@ function blocoInimigo(m) {
     </li>`;
   }).join('');
   return `<div class="faixa faixa-inimigo" data-faixa="inimigo">
-    ${topoFaixa('Se o inimigo pegar', 'inimigo', 'Como as respostas são escolhidas', 'os 5 mais escolhidos aqui e quem ganha deles, em pontos de vitória')}
+    ${topoFaixa('Se o inimigo pegar', 'inimigo', 'Como as respostas são escolhidas', `os 5 mais escolhidos aqui e quem ganha deles, em pontos de vitória${vemDoTopo(m) ? ', nas partidas do Lendário+' : ''}`)}
     <ul class="cartoes">${cartoes}</ul>
   </div>`;
 }
@@ -2900,10 +3045,11 @@ function blocoChance(m) {
     </div>`;
 }
 
-// Etapa Bloqueio: o Bane e o Pegue da ficha, sem os já marcados.
+// Etapa Bloqueio: o Bane e o Pegue da ficha, sem os já marcados. Com escolha simultânea
+// ninguém responde à escolha do outro, então o Pegue vai sem os counters livres.
 function respostaBloqueio(m) {
   const fora = foraDoDraft();
-  return (cheio('bloqueios') ? '' : blocoBane(m, { fora, noDraft: true })) + blocoPegue(m, { fora, compacto: true, noDraft: true });
+  return (cheio('bloqueios') ? '' : blocoBane(m, { fora, noDraft: true })) + blocoPegue(m, { fora, compacto: true, noDraft: !soBloqueio() });
 }
 
 // Quantas opções ficam à vista: a principal e duas alternativas. As outras abrem no botão.
@@ -3133,18 +3279,18 @@ function desenharBrawler(m, nome) {
   const confrontos = conf
     ? lista('bom', 'Bom contra', 'pontos de vitória a mais contra ele', conf.bom)
       + lista('ruim', 'Perde para', 'pontos de vitória a menos contra ele', conf.ruim)
-      + `<p class="bw-nota">Pontos de vitória a mais ou a menos que o normal dele, no confronto direto${m.parte === 'trofeu' ? ', no modo inteiro' : ''}.</p>`
+      + `<p class="bw-nota">Pontos de vitória a mais ou a menos que o normal dele, no confronto direto${m.parte === 'trofeu' ? ', no modo inteiro' : vemDoTopo(m) ? ', nas partidas do Lendário+' : ''}.</p>`
     : '<p class="bw-nota">Sem counters no Showdown: os inimigos são a sala inteira, então um confronto direto mede pouco.</p>';
 
   const caixas = `<div class="bw-caixas">
       <label class="caixa"><input type="checkbox" id="tenho"${meus.has(nome) ? ' checked' : ''}> Tenho no máximo</label>
       <label class="caixa"><input type="checkbox" id="sei"${seuForte(nome) ? ' checked' : ''}> Sei jogar</label>
     </div>`;
-  // Os três botões que mandam o brawler para o Draft. Só onde tem Draft.
+  // Os botões que mandam o brawler para o Draft, um por grupo que a liga tem. Só onde tem Draft.
   const onde = Object.keys(GRUPOS).find((g) => partida[g].includes(nome));
   const draft = temDraft(m)
     ? `<section class="bw-draft"><h3>Marcar no Draft <small id="folhaBrawlerOnde" aria-live="polite">${onde ? `já está ${NA_PARTIDA[onde]}` : 'na partida em andamento'}</small></h3>
-        <div class="bw-draft-botoes">${[['bloqueios', 'Bloquear'], ['eles', 'Inimigo'], ['nos', 'Nosso']].map(([g, rotulo]) =>
+        <div class="bw-draft-botoes">${[['bloqueios', 'Bloquear'], ['eles', 'Inimigo'], ['nos', 'Nosso']].filter(([g]) => grupoVale(g)).map(([g, rotulo]) =>
           `<button type="button" data-draft="${g}" data-nome="${esc(nome)}">${rotulo}</button>`).join('')}</div></section>`
     : '';
   document.getElementById('folhaBrawlerCorpo').innerHTML = numeros + avisos + confrontos + caixas + draft;
@@ -3223,7 +3369,7 @@ function blocoDuplas(m) {
         <div data-lista="perdem"><h4 class="mini-rot">Duplas que perdem</h4>${ruins.length ? lista(ruins) : estudoVazio('Sem dupla com partidas suficientes.')}</div>
       </details>`
     : '';
-  const sub = m.parte === 'ranqueado' ? 'vitória estimada da dupla neste mapa e, embaixo, a real, sem ajuste' : 'vitória da dupla no modo inteiro';
+  const sub = m.parte === 'ranqueado' ? `vitória estimada da dupla neste mapa e, embaixo, a real, sem ajuste${vemDoTopo(m) ? ', nas partidas do Lendário+' : ''}` : 'vitória da dupla no modo inteiro';
   return blocoEstudo('duplas', 'Duplas que ganham', ajuda('duplas', 'Como as duplas são escolhidas'), sub,
     (boas.length ? lista(boas.slice(0, DUPLAS_ABERTAS)) : estudoVazio('Sem dupla com partidas suficientes.')) + mais);
 }
@@ -3336,6 +3482,7 @@ function selecionar(m, mexerNoHash = true) {
   desenharEstudo(m);
   // Mapa sem Draft (Troféu) aberto com o modo ligado: o modo desliga antes de desenhar.
   if (!temDraft(m)) sairDoDraft();
+  else if (soBloqueio()) soOsBloqueios();
   desenharDraft(atual);
   fecharFolha();
 }
@@ -3420,6 +3567,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'liga') return escolherLiga(e.target.value);
   // As duas caixas da folha do brawler valem para o brawler aberto nela.
   if (e.target.id === 'tenho') {
     e.target.checked ? meus.add(brawlerAberto) : meus.delete(brawlerAberto);
@@ -3566,10 +3714,11 @@ setInterval(() => { if (!document.hidden) conferirVersao(false); }, 10 * 60e3);
 conferirVersao(true);
 
 // Link ou mapa lembrado do Troféu espera os mapas dele. Se não vierem, abre no Ranqueado.
+// A liga guardada também vem antes do primeiro desenho.
 const hashInicial = location.hash.slice(1);
 !porChave(hashInicial) && (doTrofeu(hashInicial) || doTrofeu(guardar.ler('mapa', null)))
-  ? carregarTrofeu().then(abrirPrimeiro, abrirPrimeiro)
-  : abrirPrimeiro();
+  ? Promise.allSettled([carregarTrofeu(), carregarLigaGuardada()]).then(abrirPrimeiro)
+  : guardar.ler('liga', TOPO) === TOPO ? abrirPrimeiro() : carregarLigaGuardada().then(abrirPrimeiro);
 </script>
 </body>
 </html>

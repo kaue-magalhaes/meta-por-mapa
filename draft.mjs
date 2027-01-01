@@ -26,6 +26,23 @@ export const CORTE_LEITURA = 0.015;
 // volta a força da própria liga mudaria o confronto. No Lendário+ as duas são a mesma.
 const forcaNoConfronto = (m, nome) => (m.forcaDosConfrontos ?? m.forca)[nome] ?? 0;
 
+// O mapa como a página mostra numa liga abaixo do Lendário+: a lista, a força e a nota são
+// da liga; duplas e counters, os do Lendário+, que tem as partidas deles. Parte do mapa da
+// liga, para um campo opcional do Lendário+ (estimada) não passar para ela, e devolve um
+// objeto novo, porque a maisUsados (tier.mjs) guarda o resultado por objeto.
+export function mapaNaLiga(daLiga, doLendario) {
+  const { id, parte, melhoresDuplas, pioresDuplas, confrontos, tabela, forca } = doLendario;
+  return { ...daLiga, id, parte, melhoresDuplas, pioresDuplas, confrontos, tabela, forcaDosConfrontos: forca };
+}
+
+// O que o jogo tem em cada liga (Kauê, 31/12/2026): bloqueio do Diamante pra cima, e a
+// escolha alternada entre os times do Mítico pra cima. Abaixo dele todos escolhem ao mesmo
+// tempo, sem ver o inimigo.
+export function regrasDaLiga(id) {
+  const turnos = id === 'mitico' || id === 'lendario';
+  return { bloqueio: turnos || id === 'diamante', turnos };
+}
+
 // Quanto um brawler soma na nota do time dele contra esses inimigos: a força no mapa e,
 // pra cada inimigo, a linha dele contra o inimigo menos a do inimigo contra ele. O
 // confronto entra com a força do inimigo de volta, porque a tabela já a desconta.
