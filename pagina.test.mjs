@@ -90,49 +90,72 @@ test('a versão nova é conferida na volta para a aba e a cada 10 minutos', () =
   assert.equal(p.conferencias.length, 3, 'aba escondida ou página recém-aberta não confere');
 });
 
-// O primeiro mapa pode estar esperando os mapas do Troféu: ainda não há o que redesenhar.
-test('temporada que acaba antes de o primeiro mapa abrir não tenta redesenhar', () => {
-  const p = paginaNaTemporada('2027-01-20T04:00:00-03:00');
-  p.atual = null;
-  p.relogio.agora = Date.parse(FIM);
-  p.ouvintes.visibilitychange();
-  assert.equal(p.redesenhos, 0);
-  p.atual = { parte: 'ranqueado' };
-  assert.equal(p.tenho('EDGAR'), false);
-});
-
 // ---------- Link de mapa do Troféu que demora a carregar ----------
 
 const mapa = (parte, nome) => ({ parte, modo: 'gemGrab', mapa: nome });
-function paginaComLinks() {
-  const nada = () => {};
+// O histórico do navegador: link novo põe uma entrada sem estado e dispara popstate e depois
+// hashchange, nesta ordem (visto no Chrome em 01/01/2027); o voltar faz o mesmo, mais tarde.
+function navegador(hash) {
   const ouvintes = {};
+  const entradas = [{ hash, state: null }];
+  let i = 0;
+  const vaiPara = (n) => {
+    const antes = entradas[i].hash;
+    i = n;
+    ouvintes.popstate?.();
+    if (entradas[i].hash !== antes) ouvintes.hashchange?.();
+  };
+  return {
+    entradas,
+    window: { addEventListener: (nome, f) => { ouvintes[nome] = f; } },
+    location: { get hash() { return entradas[i].hash; } },
+    history: {
+      get state() { return entradas[i].state; },
+      replaceState: (state, _t, url) => { entradas[i] = { hash: url || entradas[i].hash, state }; },
+      pushState: (state, _t, url) => { entradas.splice(++i, Infinity, { hash: url || entradas[i - 1].hash, state }); },
+      back: () => setImmediate(() => vaiPara(i - 1)),
+    },
+    link: (h) => { entradas.splice(i + 1, Infinity, { hash: h, state: null }); vaiPara(i + 1); },
+  };
+}
+function paginaComLinks({ hash = '#ranqueado-gemgrab-hard-rock-mine', lembrado = null } = {}) {
+  const nada = () => {};
   const hard = mapa('ranqueado', 'Hard Rock Mine');
   const double = mapa('ranqueado', 'Double Swoosh');
   const doTrofeu = [mapa('trofeu', 'Undermine'), mapa('trofeu', 'Crystal Arcade')];
+  const nav = navegador(hash);
+  const elemento = { focus: nada, classList: { add: nada, remove: nada } };
   let chegou;
   const p = {
     hard, double, doTrofeu, TODOS: [hard, double], atual: hard, partida: { mapa: null },
-    location: { hash: '' },
-    history: { state: null, replaceState: (_e, _t, url) => { p.location.hash = url; } },
-    window: { addEventListener: (nome, f) => { ouvintes[nome] = f; } },
-    guardar: { gravar: nada },
+    DADOS: { partes: { ranqueado: {} } }, primeiroDa: () => hard,
+    window: nav.window, location: nav.location, history: nav.history, entradas: nav.entradas,
+    guardar: { gravar: nada, ler: (k, padrao) => (k === 'mapa' ? lembrado : null) ?? padrao },
     carregarTrofeu: () => p.pedido ??= new Promise((r) => { chegou = () => { p.TODOS.push(...doTrofeu); r(); }; }),
-    temDraft: () => true, draftAberto: () => false,
+    temDraft: (m) => m.parte === 'ranqueado', modoDraft: { hidden: true }, draftAberto: () => !p.modoDraft.hidden,
+    fecharDraft: () => { p.modoDraft.hidden = true; },
+    lembrarModo: nada, modoLembrado: () => false, antesDoDraft: null, scrollY: 0, scrollTo: nada, telaLarga: { matches: true }, caixaDraft: elemento,
+    document: { activeElement: null, body: elemento, documentElement: elemento, getElementById: () => elemento },
   };
-  for (const f of ['desligarVoz', 'novaPartida', 'info', 'desenharCapa', 'desenharFicha', 'desenharLista', 'desenharEstudo', 'sairDoDraft', 'desenharDraft', 'fecharFolha']) p[f] = nada;
+  for (const f of ['desligarVoz', 'novaPartida', 'info', 'desenharCapa', 'desenharFicha', 'desenharLista', 'desenharEstudo', 'desenharDraft', 'fecharFolha', 'fecharBalao', 'andarVez', 'mudouPartida']) p[f] = nada;
   vm.createContext(p);
   vm.runInContext([
     /^const slug = .*$/m, /^const chave = .*$/m, /^const doTrofeu = .*$/m,
-    /^(let escolha = .*\n)?function selecionar\([\s\S]*?^\}/m,
-    /^const porChave = [\s\S]*?;$/m,
-    /^window\.addEventListener\('hashchange'[\s\S]*?^\}\);/m,
+    /^const naEntradaDoDraft = [\s\S]*?^function abrirDraft\([\s\S]*?^\}/m,
+    /^function sairDoDraft\([\s\S]*?^\}/m,
+    /^let escolha = .*\nfunction selecionar\([\s\S]*?^\}/m,
+    /^const porChave = [\s\S]*?^function abrirPrimeiro\([\s\S]*?^\}/m,
   ].map(trecho).join('\n'), p);
+  // Pegas antes do Object.assign, que troca algumas delas por atalhos de mesmo nome.
+  const { chave, selecionar, sairDoDraft } = vm.runInContext('({ chave, selecionar, sairDoDraft })', p);
   return Object.assign(p, {
-    abrirLink: (m) => { p.location.hash = '#' + vm.runInContext('chave', p)(m); ouvintes.hashchange(); },
-    tocar: (m) => vm.runInContext('selecionar', p)(m),
-    abrirSozinha: (m) => vm.runInContext('selecionar', p)(m, false),
+    abrirLink: (m) => nav.link('#' + (typeof m === 'string' ? m : chave(m))),
+    tocar: (m) => selecionar(m),
+    abrirSozinha: (m) => selecionar(m, false),
+    sairDoDraft: async () => { sairDoDraft(); await respira(); },
+    voltar: async () => { nav.history.back(); await respira(); },
     trofeuChega: async () => { chegou(); await respira(); },
+    endereco: (m) => '#' + chave(m),
   });
 }
 
@@ -185,4 +208,84 @@ test('mapa que a página abre sozinha não cancela o link do Troféu', async () 
   p.abrirSozinha(p.hard);
   await p.trofeuChega();
   assert.equal(p.atual, p.doTrofeu[0]);
+});
+
+test('link com letra codificada abre o mapa certo, na abertura da página e depois', () => {
+  const p = paginaComLinks({ hash: '#ranqueado-gemgrab-double%2Dswoosh' });
+  p.abrirPrimeiro();
+  assert.equal(p.atual, p.double);
+  p.abrirLink('ranqueado-gemgrab-hard%2Drock-mine');
+  assert.equal(p.atual, p.hard);
+});
+
+test('link quebrado não dá erro: abre no mapa lembrado, e depois não troca o mapa', () => {
+  const p = paginaComLinks({ hash: '#%', lembrado: 'ranqueado-gemgrab-double-swoosh' });
+  p.abrirPrimeiro();
+  assert.equal(p.atual, p.double);
+  p.abrirLink('%E0%A4%A');
+  assert.equal(p.atual, p.double);
+});
+
+// ---------- Links com o modo Draft ----------
+
+test('link aberto com o Draft ligado fecha o modo e abre o mapa do link', () => {
+  const p = paginaComLinks();
+  p.abrirDraft();
+  p.abrirLink(p.double);
+  assert.equal(p.draftAberto(), false);
+  assert.equal(p.atual, p.double);
+  assert.equal(p.location.hash, p.endereco(p.double));
+});
+
+test('o voltar do celular fecha o Draft e fica no mapa da tela, mesmo trocado dentro do modo', async () => {
+  const p = paginaComLinks();
+  p.abrirDraft();
+  p.tocar(p.double);
+  assert.equal(p.draftAberto(), true);
+  await p.voltar();
+  assert.equal(p.draftAberto(), false);
+  assert.equal(p.atual, p.double);
+  assert.equal(p.location.hash, p.endereco(p.double));
+});
+
+test('sair do Draft pelo botão também fica no mapa da tela, e dá para abrir o modo de novo', async () => {
+  const p = paginaComLinks();
+  for (let i = 0; i < 2; i++) {
+    p.abrirDraft();
+    p.tocar(p.double);
+    await p.sairDoDraft();
+    assert.equal(p.atual, p.double);
+    assert.equal(p.location.hash, p.endereco(p.double));
+  }
+  assert.equal(p.entradas.length, 2, 'o histórico não acumula uma entrada por abertura');
+});
+
+test('entrar no Draft cancela o link do Troféu que ainda carrega, e o endereço volta ao mapa da tela', async () => {
+  const p = paginaComLinks();
+  p.abrirLink(p.doTrofeu[0]);
+  p.abrirDraft();
+  await p.trofeuChega();
+  assert.equal(p.draftAberto(), true);
+  assert.equal(p.atual, p.hard);
+  assert.equal(p.location.hash, p.endereco(p.hard));
+  await p.voltar();
+  assert.equal(p.atual, p.hard);
+});
+
+// ---------- Perfil que chega antes do primeiro mapa ----------
+
+test('perfil que chega antes do primeiro mapa atualiza a folha do perfil e o filtro, sem erro', () => {
+  const feitos = [];
+  const filtro = { hidden: true };
+  const p = { atual: null, temLista: () => true, document: { getElementById: () => filtro } };
+  for (const f of ['info', 'desenharFicha', 'desenharLista', 'desenharEstudo', 'desenharDraft']) p[f] = () => { p.atual.parte; feitos.push(f); };
+  p.desenharPerfil = () => feitos.push('desenharPerfil');
+  vm.createContext(p);
+  vm.runInContext(trecho(/^function mudouMeus\(\) \{[\s\S]*?^\}/m), p);
+  p.mudouMeus();
+  assert.deepEqual(feitos, ['desenharPerfil']);
+  assert.equal(filtro.hidden, false);
+  p.atual = { parte: 'ranqueado' };
+  p.mudouMeus();
+  assert.deepEqual(feitos.slice(1).sort(), ['desenharDraft', 'desenharEstudo', 'desenharFicha', 'desenharLista', 'desenharPerfil', 'info']);
 });

@@ -1489,7 +1489,7 @@ const tenho = (nome) => meus.has(nome) || (maxValendo && atual?.parte === 'ranqu
 function conferirTemporada() {
   if (!maxValendo || naTemporada()) return;
   maxValendo = false;
-  if (atual) mudouMeus();
+  mudouMeus();
 }
 
 function carregarMeus() {
@@ -2211,6 +2211,8 @@ let antesDoDraft = null;
 // com o mesmo endereço e o estado { draft: true }, e o voltar (popstate, lá embaixo) fecha o
 // modo. "Sair" e Esc voltam essa entrada (sairDoDraft), para o histórico não acumular uma
 // entrada por abertura. Depois de um F5 a entrada já está lá, e o modo reaberto não põe outra.
+// A entrada de baixo leva { antesDoDraft: true }: é por ela que o popstate distingue o voltar
+// de um link aberto com o modo ligado, que também dispara popstate.
 const naEntradaDoDraft = () => history.state?.draft === true;
 // O voltar que sairDoDraft pediu e que ainda não chegou ao popstate.
 let saindoDoDraft = false;
@@ -2227,7 +2229,13 @@ function abrirDraft() {
     document.body.classList.add('em-draft');
     modoDraft.hidden = false;
     lembrarModo(true);
-    if (!naEntradaDoDraft()) history.pushState({ draft: true }, '');
+    // Entrar no modo é ficar neste mapa: um link do Troféu que ainda carrega não vale mais, e
+    // o endereço dele sai da barra.
+    escolha++;
+    if (!naEntradaDoDraft()) {
+      history.replaceState({ antesDoDraft: true }, '', '#' + chave(atual));
+      history.pushState({ draft: true }, '');
+    }
     scrollTo({ top: 0, behavior: 'instant' });
   }
   // Quem chega com o grupo da vez já cheio (marcado pela folha do brawler) recebe a vez seguinte.
@@ -3478,9 +3486,11 @@ document.getElementById('perfilEstado').addEventListener('click', (e) => {
 // Quem a pessoa tem no máximo mudou (perfil buscado ou tirado, "Tenho no máximo" na folha):
 // tudo o que depende da lista é redesenhado.
 function mudouMeus() {
-  info();
   desenharPerfil();
   document.getElementById('filtroMeus').hidden = !temLista();
+  // Na abertura, o perfil pode chegar antes do primeiro mapa: o selecionar() desenha o resto.
+  if (!atual) return;
+  info();
   desenharFicha(atual);
   desenharLista(atual);
   desenharEstudo(atual);
@@ -3504,9 +3514,14 @@ document.getElementById('soMeus').checked = guardar.ler('soMeus', false);
 // Links antigos (#hideout) e o mapa lembrado antes das partes apontam pro ranqueado pelo nome.
 const porChave = (k) => TODOS.find((m) => chave(m) === k)
   ?? TODOS.find((m) => m.parte === 'ranqueado' && (slug(m.mapa) === k || m.mapa === k));
+// O mapa pedido no endereço. Link quebrado (um % solto) vale como está, e não acha mapa nenhum.
+function noEndereco() {
+  const k = location.hash.slice(1);
+  try { return decodeURIComponent(k); } catch { return k; }
+}
 // Link colado ou editado com a página aberta também troca o mapa.
 window.addEventListener('hashchange', () => {
-  const k = decodeURIComponent(location.hash.slice(1));
+  const k = noEndereco();
   const esta = ++escolha;
   const trocar = () => { const m = porChave(k); if (esta === escolha && m && m !== atual) selecionar(m); };
   !porChave(k) && doTrofeu(k) ? carregarTrofeu().then(trocar, () => {}) : trocar();
@@ -3514,16 +3529,18 @@ window.addEventListener('hashchange', () => {
 // Voltar da entrada do modo Draft: pelo gesto do celular (o modo ainda aberto) ou pelo
 // sairDoDraft. A entrada de antes do modo tem o endereço do mapa daquela hora; se o mapa
 // mudou com o modo aberto, o endereço volta a ser o do mapa na tela, e o hashchange que vem
-// depois não troca o mapa de volta.
+// depois não troca o mapa de volta. Link aberto com o modo ligado também chega aqui: o modo
+// fecha, e o hashchange abre o mapa do link.
 window.addEventListener('popstate', () => {
   if (!saindoDoDraft && (!draftAberto() || naEntradaDoDraft())) return;
+  const voltou = saindoDoDraft || history.state?.antesDoDraft === true;
   saindoDoDraft = false;
-  const m = porChave(decodeURIComponent(location.hash.slice(1)));
-  if (m && m !== atual) history.replaceState(null, '', '#' + chave(atual));
+  const m = porChave(noEndereco());
+  if (voltou && m && m !== atual) history.replaceState(null, '', '#' + chave(atual));
   fecharDraft();
 });
 function abrirPrimeiro() {
-  selecionar(porChave(location.hash.slice(1)) ?? porChave(guardar.ler('mapa', null)) ?? primeiroDa(Object.keys(DADOS.partes)[0]), false);
+  selecionar(porChave(noEndereco()) ?? porChave(guardar.ler('mapa', null)) ?? primeiroDa(Object.keys(DADOS.partes)[0]), false);
   document.documentElement.classList.remove('carregando');
   // Quem recarregou a página no meio do draft volta para o modo, com a partida guardada.
   if (modoLembrado()) temDraft(atual) ? abrirDraft() : lembrarModo(false);
@@ -3594,7 +3611,7 @@ setInterval(conferirTemporada, 60e3);
 conferirVersao(true);
 
 // Link ou mapa lembrado do Troféu espera os mapas dele. Se não vierem, abre no Ranqueado.
-const hashInicial = location.hash.slice(1);
+const hashInicial = noEndereco();
 !porChave(hashInicial) && (doTrofeu(hashInicial) || doTrofeu(guardar.ler('mapa', null)))
   ? carregarTrofeu().then(abrirPrimeiro, abrirPrimeiro)
   : abrirPrimeiro();
