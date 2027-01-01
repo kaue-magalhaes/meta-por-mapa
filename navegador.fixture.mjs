@@ -104,6 +104,8 @@ function ler(html, raiz) {
       if (sozinho || SEM_FIM.has(e.tag)) continue;
       if (e.tag === 'script' || e.tag === 'style') {
         const fim = html.indexOf(`</${e.tag}>`, marca.lastIndex);
+        // Sem este erro, a leitura voltaria ao começo do arquivo e não acabaria mais.
+        if (fim < 0) throw new Error(`HTML torto: <${e.tag}> não fecha`);
         e.nos = [html.slice(marca.lastIndex, fim)];
         marca.lastIndex = fim + e.tag.length + 3;
       } else pai = e;
