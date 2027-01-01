@@ -12,5 +12,10 @@
   "secrets": { "required": ["SUPERCELL_KEY"] },
   // 30 buscas por minuto por IP. A doc não diz se o limitador está no plano grátis;
   // se o deploy recusar, este bloco sai (Task 7).
-  "ratelimits": [{ "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }]
+  // O LIMITE_GERAL soma todos os visitantes (01/01/2027). A conta é aproximada e separada em
+  // cada centro da Cloudflare. O número 1002 é da worker-voz/. O 300 é estimativa: a cota da chave não foi conferida.
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "LIMITE_GERAL", "namespace_id": "1003", "simple": { "limit": 300, "period": 60 } }
+  ]
 }

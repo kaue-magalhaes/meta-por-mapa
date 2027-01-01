@@ -4,5 +4,5 @@ import { responder } from './responder.mjs';
 
 export default {
   fetch: (pedido, env) =>
-    responder(pedido, { chave: env.SUPERCELL_KEY, buscar: (url, init) => fetch(url, init), limite: env.LIMITE }),
+    responder(pedido, { chave: env.SUPERCELL_KEY, buscar: (url, init) => fetch(url, init), limite: env.LIMITE, limiteGeral: env.LIMITE_GERAL }),
 };
