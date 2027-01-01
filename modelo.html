@@ -917,7 +917,6 @@ details.mais > summary .seta { margin-left: auto; }
 /* ---------- Telas estreitas (320 px) ---------- */
 @media (max-width: 359px) {
   :root { --margem: 12px; }
-  .trocar-resto { display: none; }
   .capa-dentro { gap: 12px; padding-left: 12px; padding-right: 12px; }
   .figurinha .mini-mapa, .figurinha .sem-img { width: 64px; height: 97px; }
   .interruptor { margin-left: 16px; margin-right: 16px; }
@@ -945,6 +944,12 @@ details.mais > summary .seta { margin-left: auto; }
   .dm-opcao.principal { padding-left: 6px; padding-right: 6px; }
   .dm-opcao.principal .img, .dm-opcao.principal .sem-img { width: 48px; height: 48px; }
   .dm-opcao.principal .dm-pegar { padding: 0 10px; }
+}
+
+/* "Trocar mapa" inteiro só cabe na barra a partir de 384 px: em 360 o botão passava 7 px da
+   tela (medido no Chrome em 01/01/2027, com o botão do perfil à mostra). */
+@media (max-width: 383px) {
+  .trocar-resto { display: none; }
 }
 
 /* No celular, com o mapa na barra, o botão fica só "Trocar": o nome do mapa precisa do espaço. */
