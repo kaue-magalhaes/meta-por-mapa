@@ -19,7 +19,7 @@ Um timer do systemd (`deploy/meta-por-mapa.timer`) roda isso a cada hora.
 As estatísticas vêm da API pública do Brawl Time Ninja, a v1 (`api.brawltime.ninja`), uma
 vez por dia, com o token que o dono do site cedeu, em `~/.config/brawltime-ninja/token`.
 Cada pedido leva o nome do projeto e um contato, e os pedidos saem um a cada 10 segundos:
-125 por coleta, pela conta com os números de 30/12/2026, uns 22 minutos, 28 deles das ligas
+129 por coleta, pela conta com os números de 30/12/2026, uns 22 minutos, 32 deles das ligas
 abaixo do Lendário+. A cota é de 3.000 créditos por dia e volta às 21h
 de Brasília; o fim do log de cada rodada diz quantos sobraram. Nas outras rodadas muda só
 a rotação do troféu, com um pedido para a aba Especial.

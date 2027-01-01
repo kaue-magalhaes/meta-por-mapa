@@ -55,11 +55,12 @@ export const buscarMapasDoRanqueado = (api, agora) =>
     groupBy: ['mode', 'map'], metric: ['picks', 'lastBattleTime'], type: 'soloRanked', since: blocosDosUltimos(DIAS_MAPA_RANQUEADO, agora)[0].de,
   });
 
-// As partidas do Ranqueado de uma faixa pra cima, por bloco.
+// As partidas do Ranqueado de uma faixa pra cima, por bloco. Com rankedRankMax nos filtros,
+// só até essa faixa, contando ela.
 const daFaixa = (api, agora, faixa, groupBy, filtros) =>
   porBloco(agora, (periodo) => api.consultar('brawlers', { groupBy, metric: VITORIA, rankedRankMin: faixa, ...filtros, ...periodo }));
-const porModoNaFaixa = (api, agora, faixa) => daFaixa(api, agora, faixa, ['brawler', 'mode']);
-const porMapaNaFaixa = (api, agora, faixa, map) => daFaixa(api, agora, faixa, ['brawler', 'mode', 'map'], { map });
+const porModoNaFaixa = (api, agora, faixa, filtros) => daFaixa(api, agora, faixa, ['brawler', 'mode'], filtros);
+const porMapaNaFaixa = (api, agora, faixa, map, filtros) => daFaixa(api, agora, faixa, ['brawler', 'mode', 'map'], { map, ...filtros });
 const mapasSemRepetir = (lista) => [...new Set(lista.map((m) => m.mapa))];
 
 // As linhas para o montarRanqueado. inicio: o primeiro dia das duplas e dos counters.
@@ -74,21 +75,23 @@ export async function buscarRanqueado(api, { lista, rank, inicio, agora }) {
   return { doModo, comAbaixo, doMapa, aliados, confrontos };
 }
 
-// As faixas para o montarLigas: Map faixa -> { doModo, doMapa }, uma por liga. jaBuscadas
-// tem a mesma forma, com as linhas que o buscarRanqueado trouxe. O agora é o mesmo de lá:
-// uma liga é a diferença entre duas faixas, e os blocos precisam bater. São 28 pedidos: 7
-// consultas nos 4 blocos.
-export async function buscarLigas(api, { lista, jaBuscadas, agora }) {
+// As linhas para o montarLigas: Map id da liga -> { doModo, doMapa }, só com as partidas dela.
+// São 32 pedidos: 2 consultas nos 4 blocos de cada uma das 4 ligas abaixo do Lendário+.
+// Cada liga vem direto, com faixa mínima e máxima. Em 01/01/2027 ela era "dessa faixa pra
+// cima" menos a faixa seguinte, e Bronze e Prata saiu com 45% menos partidas que em 30/12,
+// sem erro no log. O PC tinha suspendido por 2h30 no meio da coleta; simulada nos dados de
+// 30/12, a pausa tira 39%.
+export async function buscarLigas(api, { lista, agora }) {
   const mapas = mapasSemRepetir(lista);
-  const faixas = new Map();
-  for (const { faixa } of LIGAS) {
-    const { doModo, doMapa } = jaBuscadas.get(faixa) ?? {};
-    faixas.set(faixa, {
-      doModo: doModo ?? await porModoNaFaixa(api, agora, faixa),
-      doMapa: doMapa ?? await porMapaNaFaixa(api, agora, faixa, mapas),
+  const ligas = new Map();
+  for (const { id, faixa, ate } of LIGAS.filter((l) => l.ate)) {
+    const teto = { rankedRankMax: ate - 1 };
+    ligas.set(id, {
+      doModo: await porModoNaFaixa(api, agora, faixa, teto),
+      doMapa: await porMapaNaFaixa(api, agora, faixa, mapas, teto),
     });
   }
-  return faixas;
+  return ligas;
 }
 
 // Linhas para o mapasDoTrofeu.

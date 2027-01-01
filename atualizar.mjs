@@ -138,20 +138,18 @@ async function gerarRanqueado(pares, anterior) {
   // As ligas vêm por último, e a falha delas não derruba o Lendário+, que já está pronto:
   // ficam as da última vez, com a data delas, até a coleta do dia seguinte. Na primeira
   // coleta não há última vez, e a parte sai sem ligas.
-  const jaBuscadas = new Map([[RANK - 3, { doModo: linhas.comAbaixo }], [RANK, { doModo: linhas.doModo, doMapa: linhas.doMapa }]]);
-  const ligas = await gerarLigas(lista, jaBuscadas, agora).catch((e) => {
+  const ligas = await gerarLigas(lista, agora).catch((e) => {
     console.warn(`ligas falharam, ${anterior?.ligas ? `ficam as de ${anterior.ligas.geradoEm}` : 'o site sai só com o Lendário+'}: ${e.message}`);
     return anterior?.ligas;
   });
   return { geradoEm, ...parte, ligas };
 }
 
-// As quatro ligas abaixo do Lendário+, todas ou nenhuma: cada uma é a diferença entre duas
-// faixas, então um pedido perdido estraga também a vizinha.
-// jaBuscadas: Map faixa -> as linhas que o gerarRanqueado já tem.
-async function gerarLigas(lista, jaBuscadas, agora) {
-  const faixas = await buscarLigas(btn, { lista, jaBuscadas, agora });
-  const ligas = montarLigas({ lista, faixas }, { agora, patches: config.patches ?? [] });
+// As quatro ligas abaixo do Lendário+, todas ou nenhuma: cada uma usa a vizinha como fundo,
+// então um pedido perdido estraga também a outra.
+async function gerarLigas(lista, agora) {
+  const linhas = await buscarLigas(btn, { lista, agora });
+  const ligas = montarLigas({ lista, linhas }, { agora, patches: config.patches ?? [] });
   for (const l of ligas) console.log(`liga ${l.id}: ${l.mapas.length} mapas, ${l.mapas.filter((m) => m.estimada).length} com lista estimada pelo modo`);
   return { geradoEm: new Date().toISOString(), lista: ligas };
 }

@@ -69,20 +69,15 @@ test('buscarRanqueado pede seis semanas por bloco e os pares num período só, e
   assert.ok(parte.mapas[0].melhoresDuplas.length > 0);
 });
 
-test('buscarLigas pede só o que falta de cada faixa, nos mesmos blocos, e as ligas saem montadas', async () => {
+test('buscarLigas pede cada liga só com as faixas dela, nos mesmos blocos, e as ligas saem montadas', async () => {
   const { api, pedidos } = apiFalsa();
   const lista = [{ modo: 'gemGrab', mapa: 'A', id: 1 }, { modo: 'brawlBall', mapa: 'A', id: 2 }, { modo: 'gemGrab', mapa: 'B', id: 3 }];
-  const { doModo, comAbaixo, doMapa } = await buscarRanqueado(api, { lista, rank: 16, inicio: '2026-12-07', agora: AGORA });
-  pedidos.length = 0;
-  const faixas = await buscarLigas(api, { lista, jaBuscadas: new Map([[13, { doModo: comAbaixo }], [16, { doModo, doMapa }]]), agora: AGORA });
-  assert.deepEqual(pedidos.map((p) => `${p.um('rankedRankMin')} ${p.todos('map').join('+')}`.trim()),
-    ['1', '1 A+B', '7', '7 A+B', '10', '10 A+B', '13 A+B'].flatMap((x) => Array(4).fill(x)));
-  assert.deepEqual(periodos(pedidos), Array(7).fill(QUATRO_BLOCOS).flat());
+  const linhas = await buscarLigas(api, { lista, agora: AGORA });
+  assert.deepEqual(pedidos.map((p) => `${p.um('rankedRankMin')} a ${p.um('rankedRankMax')} ${p.todos('map').join('+')}`.trim()),
+    ['1 a 6', '1 a 6 A+B', '7 a 9', '7 a 9 A+B', '10 a 12', '10 a 12 A+B', '13 a 15', '13 a 15 A+B'].flatMap((x) => Array(4).fill(x)));
+  assert.deepEqual(periodos(pedidos), Array(8).fill(QUATRO_BLOCOS).flat());
   for (const p of pedidos) assert.deepEqual([p.tabela, p.todos('metric')], ['brawlers', ['picks', 'winRate']]);
-  assert.deepEqual([...faixas.keys()], [1, 7, 10, 13, 16]);
-  assert.equal(faixas.get(13).doModo, comAbaixo);
-  assert.equal(faixas.get(16).doMapa, doMapa);
-  const ligas = montarLigas({ lista, faixas }, { agora: AGORA, patches: [] });
+  const ligas = montarLigas({ lista, linhas }, { agora: AGORA, patches: [] });
   assert.deepEqual(ligas.map((l) => [l.id, l.mapas.length]), [['bronze-prata', 3], ['ouro', 3], ['diamante', 3], ['mitico', 3]]);
 });
 

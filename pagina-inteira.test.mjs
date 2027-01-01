@@ -33,14 +33,10 @@ const opcoes = { agora: AGORA, patches: [], desde: '2026-11-10', rank: 16 };
 const MODOS_TROFEU = MAPAS_TROFEU.map(([m]) => m);
 const confrontosTrofeu = separarPorModo(MODOS_TROFEU, pares(MAPAS_TROFEU, 'enemy'));
 confrontosTrofeu.set('soloShowdown', null);
-// Cada faixa do BTN é "dessa pra cima": quanto mais alta, menos partidas. A Mandy quase não é
-// escolhida no Ouro (100 partidas por mapa) e ganha muito: entra na "Pouca amostra" dele.
-const naFaixa = (linhas, f) => linhas.map((r) => {
-  const ligas = [1, 7, 10, 13, 16].filter((x) => x >= f).map((x) => (r.brawler === 'MANDY' && x === 7 ? [100, 0.7] : [r.picks, r.winRate]));
-  const picks = ligas.reduce((s, [n]) => s + n, 0);
-  return { ...r, picks, winRate: ligas.reduce((s, [n, wr]) => s + n * wr, 0) / picks };
-});
-const FAIXAS_DAS_LIGAS = new Map([1, 7, 10, 13, 16].map((f) => [f, { doModo: naFaixa(porModo(['gemGrab', 'knockout']), f), doMapa: naFaixa(porMapa(MAPAS_RANQUEADO), f) }]));
+// A Mandy quase não é escolhida no Ouro (100 partidas por mapa) e ganha muito: entra na
+// "Pouca amostra" dele.
+const naLiga = (linhas, id) => linhas.map((r) => (r.brawler === 'MANDY' && id === 'ouro' ? { ...r, picks: 100, winRate: 0.7 } : r));
+const LINHAS_DAS_LIGAS = new Map(['bronze-prata', 'ouro', 'diamante', 'mitico'].map((id) => [id, { doModo: naLiga(porModo(['gemGrab', 'knockout']), id), doMapa: naLiga(porMapa(MAPAS_RANQUEADO), id) }]));
 const partes = {
   ranqueado: {
     geradoEm: '2026-11-25T11:00:00Z',
@@ -48,7 +44,7 @@ const partes = {
       lista: comoLista(MAPAS_RANQUEADO), doModo: porModo(['gemGrab', 'knockout']), comAbaixo: porModo(['gemGrab', 'knockout']).map((r) => ({ ...r, picks: 15000 })),
       doMapa: porMapa(MAPAS_RANQUEADO), aliados: pares(MAPAS_RANQUEADO, 'ally'), confrontos: pares(MAPAS_RANQUEADO, 'enemy'),
     }, opcoes).parte,
-    ligas: { geradoEm: '2026-11-25T11:05:00Z', lista: montarLigas({ lista: comoLista(MAPAS_RANQUEADO), faixas: FAIXAS_DAS_LIGAS }, opcoes) },
+    ligas: { geradoEm: '2026-11-25T11:05:00Z', lista: montarLigas({ lista: comoLista(MAPAS_RANQUEADO), linhas: LINHAS_DAS_LIGAS }, opcoes) },
   },
   trofeu: {
     geradoEm: '2026-11-25T11:00:00Z', rotacaoEm: '2026-11-25T11:00:00Z',

@@ -166,10 +166,10 @@ export function mapasDoRanqueado(linhas) {
     .sort((a, b) => pos(a.modo) - pos(b.modo) || a.modo.localeCompare(b.modo) || a.mapa.localeCompare(b.mapa));
 }
 
-// As partidas só de uma faixa. O BTN filtra apenas "dessa faixa pra cima", então a faixa é
-// a diferença entre duas consultas: deCima menos acima, que começa na faixa seguinte. As
-// duas trazem uma linha por { brawler, mode, map, season } (map só na consulta por mapa).
-// Linha que zera ou fica negativa sai.
+// As partidas só de uma faixa, pela diferença entre duas consultas "dessa faixa pra cima":
+// deCima menos acima, que começa na faixa seguinte. Serve ao fundo do Lendário+; as ligas de
+// baixo vêm direto do BTN. As duas trazem uma linha por { brawler, mode, map, season } (map
+// só na consulta por mapa). Linha que zera ou fica negativa sai.
 export function soDaFaixa(deCima, acima) {
   const chave = (r) => [r.brawler, r.mode, r.map, r.season].join('|');
   const daSeguinte = new Map(acima.map((r) => [chave(r), r]));
@@ -223,21 +223,15 @@ function mapasDaFaixa({ lista, doModo, doFundo, doMapa }, { agora, patches: patc
 // As ligas abaixo da última de LIGAS, cada uma com a lista dos mapas feita só com as
 // partidas dela. A última é a do montarRanqueado, que tem também duplas e counters: a página
 // usa os dela em todas.
-// faixas: Map faixa -> { doModo, doMapa }, as linhas do BTN "dessa faixa pra cima", com a
-// faixa de toda liga.
+// linhas: Map id da liga -> { doModo, doMapa }, as linhas do BTN só com as partidas dela.
 // Devolve [{ id, mapas }], na ordem de LIGAS.
-export function montarLigas({ lista, faixas }, { agora, patches }) {
-  const daFaixa = (faixa) => {
-    if (!faixas.has(faixa)) throw new Error(`faixa ${faixa}: a casca não mandou`);
-    return faixas.get(faixa);
+export function montarLigas({ lista, linhas }, { agora, patches }) {
+  const daLiga = (id) => {
+    if (!linhas.has(id)) throw new Error(`liga ${id}: a casca não mandou`);
+    return linhas.get(id);
   };
-  const deBaixo = LIGAS.filter((l) => l.ate);
-  const linhas = new Map(deBaixo.map((l) => [l.id, {
-    doModo: soDaFaixa(daFaixa(l.faixa).doModo, daFaixa(l.ate).doModo),
-    doMapa: soDaFaixa(daFaixa(l.faixa).doMapa, daFaixa(l.ate).doMapa),
-  }]));
-  return deBaixo.map((l) => {
-    const { montados } = mapasDaFaixa({ lista, ...linhas.get(l.id), doFundo: linhas.get(l.fundo).doModo }, { agora, patches });
+  return LIGAS.filter((l) => l.ate).map((l) => {
+    const { montados } = mapasDaFaixa({ lista, ...daLiga(l.id), doFundo: daLiga(l.fundo).doModo }, { agora, patches });
     return { id: l.id, mapas: montados.map(({ m, forca, nota }) => ({ ...m, forca: emObjeto(forca), nota: emObjeto(nota) })) };
   });
 }
