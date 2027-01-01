@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nomeBonito, ajustada, resumirConfrontos, especialistas, forcaNaCascata, semOMapa, somar, pesarPorIdade, efeitoDosPatches, confrontosEmCascata, escolherConfrontos, tabelaDeConfrontos, duplasPelaForca, diasDosBlocos, gruposDeMapas, duplasDeAliados, mapasNoAr, especiaisNoAr, freioDeUso } from './calculo.mjs';
+import { nomeBonito, ajustada, resumirConfrontos, especialistas, forcaNaCascata, semOMapa, somar, pesarPorIdade, efeitoDosPatches, confrontosEmCascata, escolherConfrontos, tabelaDeConfrontos, duplasPelaForca, diasDosBlocos, blocosDesde, brawlersPorPedido, emGrupos, duplasDeAliados, mapasNoAr, especiaisNoAr, freioDeUso } from './calculo.mjs';
 
 test('nomeBonito troca maiúsculas por nome normal', () => {
   assert.equal(nomeBonito('EL PRIMO'), 'El Primo');
@@ -159,9 +159,45 @@ test('pesarPorIdade faz a média pesada dos troféus e da posição, sem andar o
   assert.equal(bea.rank, undefined);
 });
 
-test('gruposDeMapas divide os nomes sem repetir mapa em dois grupos', () => {
-  assert.deepEqual(gruposDeMapas(['A', 'B', 'A', 'C', 'D', 'E'], 2), [['A', 'B'], ['C', 'D'], ['E']]);
-  assert.deepEqual(gruposDeMapas([], 2), []);
+test('emGrupos divide os nomes sem repetir nenhum em dois grupos', () => {
+  assert.deepEqual(emGrupos(['A', 'B', 'A', 'C', 'D', 'E'], 2), [['A', 'B'], ['C', 'D'], ['E']]);
+  assert.deepEqual(emGrupos([], 2), []);
+});
+
+test('blocosDesde devolve os blocos fechados inteiros e o de agora até hoje', () => {
+  const agora = Date.parse('2026-12-30T22:00:00Z');
+  // O rótulo é o dia seguinte ao fim do bloco: o de 21/12 vai de 07/12 a 20/12.
+  assert.deepEqual(blocosDesde('2026-12-16', agora), [
+    { rotulo: '2026-12-21', de: '2026-12-07', ate: '2026-12-20' },
+    { rotulo: '2027-01-04', de: '2026-12-21', ate: '2026-12-30' },
+  ]);
+  // O rótulo do próprio dia entra, como no filtro season da API antiga; o de antes, não.
+  assert.deepEqual(blocosDesde('2026-12-21', agora).map((b) => b.rotulo), ['2026-12-21', '2027-01-04']);
+  assert.deepEqual(blocosDesde('2026-12-22', agora).map((b) => b.rotulo), ['2027-01-04']);
+  // As seis semanas do período, com rótulos que o BTN mandou de verdade.
+  assert.deepEqual(blocosDesde('2026-11-18', agora).map((b) => b.rotulo), ['2026-11-23', '2026-12-07', '2026-12-21', '2027-01-04']);
+});
+
+test('blocosDesde: o bloco novo começa às 08h UTC da segunda, não à meia-noite', () => {
+  const antes = blocosDesde('2026-12-21', Date.parse('2027-01-04T07:59:00Z'));
+  assert.deepEqual(antes.at(-1), { rotulo: '2027-01-04', de: '2026-12-21', ate: '2027-01-03' });
+  const depois = blocosDesde('2026-12-21', Date.parse('2027-01-04T08:00:00Z'));
+  assert.deepEqual(depois.at(-1), { rotulo: '2027-01-18', de: '2027-01-04', ate: '2027-01-04' });
+});
+
+test('blocosDesde e diasDosBlocos falam dos mesmos dias', () => {
+  const agora = Date.parse('2026-12-30T22:00:00Z');
+  for (const { rotulo, de, ate } of blocosDesde('2026-12-16', agora)) {
+    const dias = diasDosBlocos([{ season: rotulo, picks: 14 }], agora);
+    assert.deepEqual([dias[0].day, dias.at(-1).day], [de, ate]);
+  }
+});
+
+test('brawlersPorPedido enche o pedido sem passar do limite de linhas', () => {
+  // 24 mapas do Ranqueado e 109 brawlers em 30/12: 7 x 24 x 109 = 18.312 linhas no máximo.
+  assert.equal(brawlersPorPedido(24, 109, 20_000), 7);
+  assert.equal(brawlersPorPedido(29, 111, 20_000), 6);
+  assert.equal(brawlersPorPedido(500, 111, 20_000), 1);
 });
 
 const diaDe = (brawler, day, picks, winRate) => ({ brawler, day: `${day}T00:00:00.000`, picks: String(picks), winRate: String(winRate) });

@@ -926,7 +926,6 @@ details.mais > summary .seta { margin-left: auto; }
 /* ---------- Telas estreitas (320 px) ---------- */
 @media (max-width: 359px) {
   :root { --margem: 12px; }
-  .trocar-resto { display: none; }
   .capa-dentro { gap: 12px; padding-left: 12px; padding-right: 12px; }
   .figurinha .mini-mapa, .figurinha .sem-img { width: 64px; height: 97px; }
   .interruptor { margin-left: 16px; margin-right: 16px; }
@@ -954,6 +953,12 @@ details.mais > summary .seta { margin-left: auto; }
   .dm-opcao.principal { padding-left: 6px; padding-right: 6px; }
   .dm-opcao.principal .img, .dm-opcao.principal .sem-img { width: 48px; height: 48px; }
   .dm-opcao.principal .dm-pegar { padding: 0 10px; }
+}
+
+/* "Trocar mapa" inteiro só cabe na barra a partir de 384 px: em 360 o botão passava 7 px da
+   tela (medido no Chrome em 01/01/2027, com o botão do perfil à mostra). */
+@media (max-width: 383px) {
+  .trocar-resto { display: none; }
 }
 
 /* No celular, com o mapa na barra, o botão fica só "Trocar": o nome do mapa precisa do espaço. */
@@ -1788,12 +1793,14 @@ function desenharCapa(m) {
   // A maior palavra do nome diz quanto a letra precisa encolher pra ela caber inteira.
   const letras = Math.max(...nome.split(/[\s-]+/).map((p) => p.length));
   const amostra = m.partidas != null ? `<b>${milhar(m.partidas)}</b> partidas` : `<b>${milhar(m.total)}</b> escolhas de brawler`;
+  const aviso = avisoDaLista(m, NOMES_TODOS.length, nomePt);
   // O mesmo mapa em outros modos da mesma parte (Solo, Duo e Trio).
   const modos = DADOS.partes[m.parte].mapas.filter((x) => x.mapa === m.mapa).sort((a, b) => posModo(a) - posModo(b));
   const selos = [
     m.rotacao && `<span class="capa-selo">na rotação às ${quandoRot(m.parte)}</span>`,
     // Mapa com poucas partidas: a lista vem quase toda da força de cada brawler no modo.
     m.estimada && '<span class="capa-selo">Poucos dados: lista estimada pela força no modo</span>',
+    aviso && `<span class="capa-selo">${esc(aviso)}</span>`,
     modos.length > 1 && `<span class="capa-modos" role="group" aria-label="Este mapa em outro modo">${modos.map((x) =>
       `<button type="button" data-chave="${chave(x)}" aria-current="${x === m}">${esc(curto(x.modo))}</button>`).join('')}</span>`,
   ].filter(Boolean).join('');

@@ -246,8 +246,8 @@ export function montarLigas({ lista, faixas }, { agora, patches }) {
 // com os blocos juntos, sem peso.
 // O primeiro argumento leva as linhas do BTN como vieram: doModo e comAbaixo por
 //   { brawler, mode, season }, doMapa por { brawler, mode, map, season }, aliados e
-//   confrontos por mapa. comAbaixo inclui a liga logo abaixo (Mítico, com o rank padrão),
-//   que entra como fundo da cascata.
+//   confrontos por { mode, map } e os dois brawlers, só com partidas do Ranqueado. comAbaixo
+//   inclui a liga logo abaixo (Mítico, com o rank padrão), que entra como fundo da cascata.
 // Devolve a parte sem o geradoEm, que é a hora em que a casca terminou, e os patches
 // medidos, que a casca escreve no log.
 export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, confrontos }, { agora, patches: patchesDoConfig, desde, rank }) {
@@ -256,12 +256,12 @@ export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, con
     { agora, patches: patchesDoConfig },
   );
   const montados = semPares.map((x, i) => {
-    const { mapa, id } = lista[i];
+    const { modo, mapa, id } = lista[i];
     return {
       ...x,
       m: { ...x.m, id },
-      duplas: duplasDeAliados(aliados.filter((r) => r.map === mapa)),
-      confrontos: confrontos.filter((r) => r.map === mapa).map((c) => [nomeBonito(c.brawler), nomeBonito(c.enemy), Number(c.picks), Number(c.winRate)]),
+      duplas: duplasDeAliados(aliados.filter((r) => r.mode === modo && r.map === mapa)),
+      confrontos: confrontos.filter((r) => r.mode === modo && r.map === mapa).map((c) => [nomeBonito(c.brawler), nomeBonito(c.enemy), Number(c.picks), Number(c.winRate)]),
     };
   });
   // Counters e duplas usam os outros mapas e a tier list, então só saem com tudo pronto.
@@ -271,8 +271,8 @@ export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, con
     const duplasDoMapa = duplas[i]
       .filter((d) => d.n >= MIN_PARTIDAS_DUPLA)
       .map(({ nota: notaDaDupla, ...d }) => ({ ...d, wr: r4(d.wr), adj: r4(media + notaDaDupla) }));
-    // A tabela de confrontos do BTN mistura o troféu, onde dá pra pegar o mesmo brawler
-    // dos dois lados. No ranqueado não dá, então o espelho sai.
+    // No ranqueado não dá pra pegar o mesmo brawler dos dois lados, então o espelho não
+    // conta. A API antiga misturava o troféu, onde dá; na v1 não veio nenhum (30/12/2026).
     const efeitos = (nome) => (confrontosCascata[i].get(nome) ?? []).filter(([e]) => e !== nome);
     return {
       ...m,
@@ -296,21 +296,22 @@ export function montarRanqueado({ lista, doModo, comAbaixo, doMapa, aliados, con
   return { parte: { desde, dias: DIAS_PERIODO, meiaVida: MEIA_VIDA, rank, mapas }, patches };
 }
 
-// Mapas do troféu, das linhas { mode, map, picks, trophyChange, eventId } do BTN nos
-// últimos DIAS_MAPA dias. rotacao: Set 'modo|mapa' da API oficial e da aba Especial, ou
+// Mapas do troféu, das linhas { mode, map, picks, eventId } do BTN nos últimos DIAS_MAPA
+// dias. rotacao: Set 'modo|mapa' da API oficial e da aba Especial, ou
 // null se a API falhou. limite corta a lista (o --limite, pra testar rápido).
 // Devolve a lista de mapas, os modos com mapa na lista (do mais jogado ao menos) e os
 // mapas da rotação que entram.
 export function mapasDoTrofeu(linhas, rotacao, limite = Infinity) {
-  // Modo e mapa valem troféu quando o site registra variação de troféu neles. eventId 0
-  // são os mapas de Competition, que o site também esconde.
-  const porMapa = linhas.filter((r) => r.trophyChange != null && Number(r.eventId) !== 0);
+  // eventId 0 são os mapas de Competition, que o site também esconde. Mapa que não dá
+  // troféu fica (decisão do Kauê, 31/12/2026): tirar os 20 de 30/12 levaria junto seis modos
+  // de evento, inclusive um que estava na aba Especial.
+  const porMapa = linhas.filter((r) => Number(r.eventId) !== 0);
   const doModo = new Map();
   for (const r of porMapa) doModo.set(r.mode, (doModo.get(r.mode) ?? 0) + Number(r.picks));
   // O id do mapa no jogo, pra imagem; mapa da rotação sem partida fica sem.
   const idPorMapa = new Map(porMapa.map((r) => [`${r.mode}|${r.map}`, Number(r.eventId) || undefined]));
   const modos = [...doModo].sort((a, b) => b[1] - a[1]).map(([modo]) => modo);
-  if (!modos.length) throw new Error('nenhum modo com variação de troféu: o site mudou o formato?');
+  if (!modos.length) throw new Error('nenhum mapa de troféu: o site mudou o formato?');
   const mapas = porMapa
     .filter((r) => Number(r.picks) >= MIN_PARTIDAS_MAPA)
     .map((r) => `${r.mode}|${r.map}`)
@@ -328,11 +329,19 @@ export function mapasDoTrofeu(linhas, rotacao, limite = Infinity) {
   return { lista, modos: modos.filter((m) => presentes.has(m)), naRotacao };
 }
 
+// As linhas de vários modos num Map modo -> linhas, com todo modo de modos, mesmo o que
+// veio sem nenhuma: o Solo Showdown não tem dupla, e a montagem trata modo ausente como erro.
+export function separarPorModo(modos, linhas) {
+  const saida = new Map(modos.map((modo) => [modo, []]));
+  for (const r of linhas) saida.get(r.mode)?.push(r);
+  return saida;
+}
+
 // A parte do troféu. As partidas pesam pelo pesoDaParte, como no ranqueado. Até 22/11
 // eram os blocos juntos, sem peso, e partida de antes de um nerf contava igual à de
 // depois. A posição só vale no Showdown.
 // Duplas e counters do troféu são do modo inteiro, e não de cada mapa. Mapa a mapa,
-// com 162 mapas, eram uns 300 pedidos por dia; e a maioria dos mapas tem tão poucas
+// com 162 mapas, eram uns 300 pedidos por dia na API antiga; e a maioria tem tão poucas
 // partidas que quase nenhuma dupla passava do mínimo. O ranqueado continua por mapa.
 // O primeiro argumento leva lista e modos do mapasDoTrofeu e as linhas do BTN como
 //   vieram: porModo por { brawler, mode, season } e doMapa por { brawler, mode, map,

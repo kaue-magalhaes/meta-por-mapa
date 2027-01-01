@@ -6,7 +6,7 @@ O `README.md` explica as fontes de dados, os tokens, o deploy e o que fazer depo
 
 ## Como conferir o trabalho
 
-- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (298 testes em 30/12/2026).
+- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (343 testes em 01/01/2027).
 - Um arquivo: `node --test calculo.test.mjs`. Um caso: `node --test --test-name-pattern="freioDeUso"`.
 - Leia o número de testes na saída. Fora da raiz, `node --test` não acha nenhum arquivo e sai com sucesso e `tests 0`.
 - Mudança no `modelo.html`, no `tier.mjs` ou no `draft.mjs` só aparece depois de gerar a página. Peça ao Kauê para rodar `! node atualizar.mjs --so-pagina` (o plugin descrito abaixo não deixa você rodar). Depois sirva a pasta com `python3 -m http.server 8765 --bind 127.0.0.1 -d site` e confira a tela.
@@ -20,7 +20,9 @@ O `README.md` explica as fontes de dados, os tokens, o deploy e o que fazer depo
 - O gerador cola o `tier.mjs` e o `draft.mjs` dentro da página sem as palavras `export `. Por isso os dois não podem ter `import`, DOM nem nome que já exista no `modelo.html` ou no outro; o teste `nomes colados não colidem` confere os nomes.
 - `modelo.html`: a página inteira, menos as regras que vêm coladas. Só tem teste do que protege o nome do jogador: o `perfil.test.mjs` tira dele a função `esc`, a `perfilValido` e os usos do nome. Mudou um desses? Rode esse teste.
 - `montagem.mjs`: as contas do gerador, que transformam as linhas cruas do BTN em cada parte do site (a lista de cada mapa, as duplas e os counters de cada parte, a escolha dos mapas). Recebe as linhas já buscadas e o "agora"; não faz pedido, não grava arquivo e não lê o relógio.
-- `atualizar.mjs`: só o que fala com o mundo: argumentos, pedidos, arquivos, relógio, log e a montagem dos arquivos do site. Importar o arquivo já dispara a coleta, por isso ele não tem teste. Conta nova vai para o `montagem.mjs` ou para o `calculo.mjs`, com teste.
+- `coleta.mjs`: o que se pede ao BTN: tabelas, filtros, períodos e o tamanho de cada grupo. Consulta nova entra aqui, com teste.
+- `api-btn.mjs`: como se pede: endereço, ritmo, novas tentativas, cota e leitura da resposta da API v1.
+- `atualizar.mjs`: só o que fala com o mundo: argumentos, arquivos, relógio, log, a ordem da coleta e a montagem dos arquivos do site. Importar o arquivo já dispara a coleta, por isso ele não tem teste. Conta nova vai para o `montagem.mjs` ou para o `calculo.mjs`, com teste.
 - `publicacao.mjs`: o que vai em cada arquivo do site e a versão dos dados.
 - `perfil.mjs`: o perfil pela tag. A Worker (`worker/`) importa este arquivo e, por ele, o `nomeBonito` do `calculo.mjs`.
 - `voz/`: a voz do Draft, em módulos que a página baixa no primeiro clique do microfone. `interprete.mjs` transforma texto em marcações (só regras); `marcador.mjs` decide o que cada fala faz com o Draft; `registro.mjs` monta os lotes de texto; `som.mjs` monta o WAV; `ouvido.mjs` é o microfone e o reconhecimento do Chrome; `faixa.mjs` junta tudo e desenha. O `replay.mjs` compara regras velhas e novas nas falas registradas. O `ouvido.mjs` e o `faixa.mjs` não têm teste em node: confira no Chrome.
@@ -32,7 +34,7 @@ Gerados, fora do git, nunca editados à mão: a pasta `site/`, o `dados.json`, o
 ## Armadilhas
 
 - Um plugin de privacidade recusa todo comando Bash que contenha o nome do gerador (`atualizar.mjs`), porque o arquivo guarda o e-mail do User-Agent do BTN. Leia e edite esse arquivo pelas ferramentas Read e Edit. Rodar o gerador é com o Kauê, pelo `!`. Não contorne o plugin com outro nome ou script equivalente.
-- Pedido ao BTN gasta a cota que o dono do site cedeu. Só com o ok do Kauê e fora dos minutos 8 a 45 de cada hora: o timer começa no minuto 10, com até 5 de atraso, e a coleta do dia terminou entre os minutos 35 e 42 de 26 a 30/12/2026, com 72 a 77 pedidos (journal do timer). As ligas somam 7 pedidos, uns 2 minutos e meio. As regras do dono estão no comentário de `API_BTN`. Toda rodada do gerador sem `--so-pagina` faz pelo menos um pedido.
+- Pedido ao BTN gasta a cota que o dono do site cedeu. Só com o ok do Kauê e fora dos minutos 8 a 40 de cada hora: o timer começa no minuto 10, com até 5 de atraso, e a coleta do dia leva uns 22 minutos (125 pedidos, 28 deles das ligas, um a cada 10 segundos; estimativa de 01/01/2027, a partir dos 16min37s com 98 pedidos em 31/12). São 3.000 créditos por dia, e o preço muda com a consulta: os medidos estão no topo do `api-btn.mjs`. As regras do dono estão no comentário de `TOKEN_BTN`. Toda rodada do gerador sem `--so-pagina` faz pelo menos um pedido.
 - Os cortes de tier e os pesos do freio foram calibrados juntos (`tier.mjs`). O teste `cortes e freio` avisa quando um lado muda sem o outro; quem muda a calibragem de propósito muda a faixa daquele teste no mesmo commit. Ele usa mapas gravados de 26/11 e não olha os dados ao vivo: depois de um balanceamento, o site pode mostrar S demais com o teste verde. Para trocar os mapas gravados, rode `node tier.fixture.mjs dados.json > tier.fixture.json` antes de mexer nos pesos do freio (o topo do script diz por quê).
 - Campo do `site/estado.json` pode entrar, nunca sair. O robô `.github/workflows/aviso-site-parado.yml` lê `estatisticasEm` para abrir a issue de site parado. Sem o campo, ele usa a data do último commit do `gh-pages`, que muda toda hora, e o aviso nunca mais abre.
 - Mudou o `nomeBonito`? A Worker precisa de deploy novo (`cd worker && npx wrangler deploy`), com o ok do Kauê. O timer só publica a página, nunca a Worker.

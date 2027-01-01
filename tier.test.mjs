@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freioDeUso } from './calculo.mjs';
 import fixture from './tier.fixture.json' with { type: 'json' };
-import { tierDe, forte, incerto, escondido, popular, nicho, selosDe, TEXTO_INCERTO, TEXTO_ESCONDIDO, TEXTO_POPULAR, TEXTO_NICHO, TEXTO_TIER } from './tier.mjs';
+import { tierDe, forte, incerto, escondido, popular, nicho, selosDe, avisoDaLista, TEXTO_INCERTO, TEXTO_ESCONDIDO, TEXTO_POPULAR, TEXTO_NICHO, TEXTO_TIER } from './tier.mjs';
 
 // Mapa inventado: média 0,5, então a nota de cada brawler na tier list é adj − 0,5.
 const mapa = (parte, brawlers) => ({ parte, media: 0.5, brawlers });
@@ -66,6 +66,33 @@ test('selosDe: devolve chave, título e texto de cada selo que vale', () => {
   const r = mapa('ranqueado', [b('Y', 0.05, 0.009, 0.001)]);
   const [selo] = selosDe(r.brawlers[0], r);
   assert.deepEqual({ chave: selo.chave, titulo: selo.titulo, texto: selo.texto }, { chave: 'escondido', titulo: 'Escondido', texto: TEXTO_ESCONDIDO });
+});
+
+// Um mapa com `quantos` brawlers de 200 escolhas cada e `fora` escolhas de quem não entrou na lista.
+const mapaCom = (quantos, fora, extra = {}) => ({
+  total: quantos * 200 + fora,
+  brawlers: Array.from({ length: quantos }, (_, i) => ({ nome: `B${i}`, n: 200 })),
+  ...extra,
+});
+
+test('avisoDaLista: avisa abaixo da metade dos brawlers', () => {
+  assert.equal(avisoDaLista(mapaCom(55, 9000), 111), 'Poucos dados: só 55 dos 111 brawlers têm partidas suficientes aqui');
+  assert.equal(avisoDaLista(mapaCom(56, 9000), 111), null);
+  assert.equal(avisoDaLista(mapaCom(5, 900), 10), null);
+  assert.equal(avisoDaLista(mapaCom(1, 900), 111), 'Poucos dados: só 1 dos 111 brawlers tem partidas suficientes aqui');
+});
+
+test('avisoDaLista: evento com brawlers fixos não é pouco dado', () => {
+  // Caos cooperativo, dados de 30/12/2026: o total arredondado passa a soma em 1.
+  const dupla = { total: 5333, brawlers: [{ nome: 'Ruby', n: 2666 }, { nome: 'Rey', n: 2666 }] };
+  assert.equal(avisoDaLista(dupla, 111), 'Evento com brawlers fixos: aqui todo mundo joga com Rey e Ruby');
+  assert.equal(avisoDaLista(dupla, 111, (nome) => nome.toUpperCase()), 'Evento com brawlers fixos: aqui todo mundo joga com REY e RUBY');
+  // Caso de segunda, mesmos dados: também 2 na lista, mas 1.600 escolhas são de outros.
+  assert.match(avisoDaLista({ total: 1910, brawlers: [{ nome: 'Lou', n: 155 }, { nome: 'Surge', n: 155 }] }, 111), /^Poucos dados: só 2 /);
+});
+
+test('avisoDaLista: o mapa estimado fica só com o aviso dele', () => {
+  assert.equal(avisoDaLista(mapaCom(10, 100, { estimada: true }), 111), null);
 });
 
 // Os textos que a página mostrava em 27/11/2026, copiados do modelo.html. Os números saem

@@ -3,12 +3,12 @@
 // hora, com os mapas da rotação marcados. O perfil de quem usa a página vem da Worker
 // em worker/, buscado pela tag na hora; o endereço dela vai junto nos dados.
 //
-// Este arquivo só fala com o mundo: argumentos, pedidos, arquivos, relógio e log. As
-// contas que transformam as linhas do BTN em cada parte do site moram no montagem.mjs,
-// que tem teste; aqui ficam os pedidos e a ordem em que eles saem.
+// Este arquivo só fala com o mundo: argumentos, arquivos, relógio, log e a ordem das coisas.
+// O que se pede ao BTN mora no coleta.mjs, como se pede, no api-btn.mjs, e as contas que
+// transformam as linhas em cada parte do site, no montagem.mjs. Os três têm teste.
 //
 // Roda de hora em hora, mas as estatísticas do BTN só são coletadas uma vez por dia,
-// escolha nossa pra pesar pouco no site (as regras do dono estão em API_BTN). Nas outras
+// escolha nossa pra pesar pouco no site (as regras do dono estão em TOKEN_BTN). Nas outras
 // rodadas mudam só a rotação, que vem
 // da API oficial, e os mapas da aba Especial, num pedido pequeno ao BTN.
 //
@@ -17,20 +17,21 @@
 //                (só baixa nome ou imagem do jogo que ainda falte, ver imagens.mjs)
 //   --parte   coleta essa parte agora, mesmo com a coleta do dia feita; a outra fica como está
 //   --rank    faixa mínima do ranqueado (10 = Diamante I, 13 = Mítico I, 16 = Lendário I, 19 = Mestre I)
-//   --blocos  quantos blocos de duas semanas juntar (o site agrupa os dados assim)
+//   --blocos  quantos blocos de duas semanas juntar nas duplas e nos counters
 //   --limite  processa só os N primeiros mapas de cada parte, pra testar rápido
 // Sem argumento, vale o que está em config.json e as duas partes são geradas.
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { nomeBonito, gruposDeMapas, DIAS_PERIODO, especiaisNoAr } from './calculo.mjs';
+import { criarApiBtn } from './api-btn.mjs';
+import { inicioDosPares, buscarMapasDoRanqueado, buscarRanqueado, buscarLigas, buscarMapasDoTrofeu, buscarTrofeu, buscarEspeciais } from './coleta.mjs';
+import { nomeBonito, especiaisNoAr } from './calculo.mjs';
 import { atributosDaSemana } from './wiki.mjs';
 import { atualizarNomesEImagens } from './imagens.mjs';
 import { compactarTabela } from './draft.mjs';
 import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker, configDaVoz, pastasVelhas } from './publicacao.mjs';
-import { MIN_PARTIDAS, FAIXA_TROFEU, DIAS_MAPA, ORDEM_RANQUEADO, ehShowdown, deveColetar, brawlersDe, mapasDoRanqueado, montarRanqueado, montarLigas, mapasDoTrofeu, montarTrofeu } from './montagem.mjs';
-import { LIGAS } from './ligas.mjs';
+import { MIN_PARTIDAS, ORDEM_RANQUEADO, deveColetar, brawlersDe, mapasDoRanqueado, montarRanqueado, montarLigas, mapasDoTrofeu, montarTrofeu } from './montagem.mjs';
 
 const dir = new URL('.', import.meta.url);
 const config = JSON.parse(await readFile(new URL('config.json', dir), 'utf8'));
@@ -47,83 +48,24 @@ if (PARTE && !['ranqueado', 'trofeu'].includes(PARTE)) {
   process.exit(1);
 }
 
-// Desde 21/10/2026 o BTN barra quem não tem token; o nosso veio em 27/10, por DM ao
-// schneefux, dono do site, no Discord dele. As três regras dele, na DM: User-Agent com o
-// nome do app e um contato; pedidos espalhados ("a few requests every few minutes instead
-// of ~500 requests in a short timespan"); e pedir do mesmo jeito que o site pede, porque
-// resposta que vem do cache (cabeçalho com HIT) sai quase de graça pra ele. Ele não pediu
-// uma vez por dia: isso é escolha nossa. Usamos só as tabelas já somadas, que vêm em blocos
-// de duas semanas; a tabela de partidas, usada até 21/10, é lenta. Uma coleta faz uns 84
-// pedidos, um a cada INTERVALO: 77 em 29 e 30/12/2026 (journal do timer), mais os 7 das
-// ligas. Fora dela sai um pedido por hora, o dos mapas da aba Especial (desde 07/11).
-const API_BTN = 'https://brawltime.ninja/api';
+// O token veio em 27/10/2026, por DM ao schneefux, dono do BTN, no Discord dele. As regras
+// dele, na DM: User-Agent com o nome do app e um contato; e pedidos espalhados ("a few
+// requests every few minutes instead of ~500 requests in a short timespan"). Desde 31/12 a
+// coleta usa a API pública, no lugar da interna do site, que fecha para nós em 01/02/2027.
+// As regras dela, na documentação: 3.000 créditos por dia, a chave só no servidor e o link
+// para o BTN onde os números aparecem (o rodapé tem). A coleta por dia é escolha nossa: 125
+// pedidos pela conta com os números de 30/12, 28 deles das ligas, um a cada INTERVALO. Fora
+// dela sai um pedido por hora, o dos mapas da aba Especial (desde 07/11).
 const TOKEN_BTN = join(homedir(), '.config/brawltime-ninja/token');
 const AGENTE = 'meta-por-mapa (https://kaue-magalhaes.github.io/meta-por-mapa/; kauedemagalhaes27@gmail.com)';
-const INTERVALO = 20_000;
-// Máximo de linhas numa resposta; acima disso o BTN corta as de menos partidas.
-const LIMITE_LINHAS = 50000;
+const INTERVALO = 10_000;
 
-const esperar = (ms) => new Promise((ok) => setTimeout(ok, Math.max(0, ms)));
-let tokenBtn;
-let ultimoPedido = 0;
-let pedidosBtn = 0;
-
-// Pedido tRPC: a entrada vai em ?input= dentro de { json }, e a resposta vem em
-// result.data.json. Os pedidos saem um por vez, nunca em paralelo.
-async function btn(procedimento, entrada) {
-  tokenBtn ??= (await readFile(TOKEN_BTN, 'utf8')).trim();
-  const url = `${API_BTN}/${procedimento}` + (entrada ? `?input=${encodeURIComponent(JSON.stringify({ json: entrada }))}` : '');
-  for (let tentativa = 1; ; tentativa++) {
-    await esperar(ultimoPedido + INTERVALO - Date.now());
-    ultimoPedido = Date.now();
-    pedidosBtn++;
-    // Falha de rede não traz status, e o "fetch failed" sozinho não dizia qual pedido caiu
-    // (22/11, no 7º pedido da coleta). Tenta de novo como no site ocupado.
-    let r;
-    let texto;
-    try {
-      r = await fetch(url, { headers: { 'User-Agent': AGENTE, Authorization: `Bearer ${tokenBtn}` } });
-      texto = await r.text();
-    } catch (e) {
-      if (tentativa < 3) {
-        console.warn(`${procedimento}: falha de rede (${e.cause?.code ?? e.cause?.message ?? e.message}), tentando de novo`);
-        await esperar(60_000 * tentativa);
-        continue;
-      }
-      throw new Error(`${procedimento}: falha de rede (${e.cause?.code ?? e.cause?.message ?? e.message}), pedido ${JSON.stringify(entrada?.query?.cubeId ?? '')} ${JSON.stringify(entrada?.query?.dimensionsIds ?? [])}`);
-    }
-    // Quando o site barra o acesso (proteção contra robôs), a resposta é uma página HTML.
-    if (texto.startsWith('<')) {
-      throw new Error(`o BTN barrou ${procedimento} (HTTP ${r.status}): ${texto.slice(0, 120).replace(/\s+/g, ' ')}`);
-    }
-    const j = JSON.parse(texto);
-    if (r.ok) return j.result.data.json;
-    // Site ocupado ou fora do ar: tenta de novo, esperando um minuto a mais por vez.
-    if ((r.status === 429 || r.status >= 500) && tentativa < 3) {
-      await esperar(60_000 * tentativa);
-      continue;
-    }
-    throw new Error(`${procedimento}: HTTP ${r.status} ${j.error?.json?.message ?? ''}`.trim());
-  }
-}
-
-// Uma linha por combinação das dimensões, com as medidas junto:
-// { brawler, map, season, picks, winRate }. fatias são os filtros; season filtra os
-// blocos que terminam nesse dia ou depois.
-async function consultaCortavel(cubo, dimensoes, medidas, fatias, ordem = 'picks') {
-  const { data } = await btn('klicker.query', {
-    query: { cubeId: cubo, dimensionsIds: dimensoes, metricsIds: medidas, slices: fatias, sortId: ordem, limit: LIMITE_LINHAS },
-  });
-  return data.map((linha) => Object.assign({}, ...Object.values(linha.dimensionsRaw), linha.metricsRaw));
-}
-
-async function consulta(...args) {
-  const linhas = await consultaCortavel(...args);
-  if (linhas.length >= LIMITE_LINHAS) throw new Error(`${args[0]}: a consulta bateu o limite de ${LIMITE_LINHAS} linhas`);
-  return linhas;
-}
-
-const diasAtras = (dias) => new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
+const btn = criarApiBtn({
+  lerToken: async () => (await readFile(TOKEN_BTN, 'utf8')).trim(),
+  agente: AGENTE,
+  intervalo: INTERVALO,
+  esperar: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+});
 
 // A rotação vem da API oficial da Supercell, e não do BTN. A chave é criada em
 // developer.brawlstars.com e fica presa a um IP. Até 22/11 era o IP de casa, que muda
@@ -153,34 +95,8 @@ async function rotacaoOficial() {
 // Até 09/11 entrava tudo o que o BTN mostrava jogado, e a lista ganhava mapas do Ranqueado
 // e da rotação que já tinha saído.
 async function especiaisDoTrofeu(daApi) {
-  const linhas = await consulta('map', ['mode', 'map'], ['picks', 'eventId', 'timestamp'], { season: [diasAtras(2)], powerplay: ['false'] }, 'timestamp');
   const fora = new Set([...ORDEM_RANQUEADO, ...[...daApi].map((k) => k.split('|')[0])]);
-  return especiaisNoAr(linhas, fora);
-}
-
-// O site agrupa as partidas em blocos de duas semanas; devolve o rótulo do mais antigo usado.
-async function inicioDosBlocos() {
-  const blocos = (await consulta('map', ['season'], ['picks'], { season: [diasAtras(90)] })).map((r) => r.season.slice(0, 10));
-  const recentes = [...new Set(blocos)].sort().reverse();
-  return recentes[Math.min(BLOCOS, recentes.length) - 1];
-}
-
-// Duplas (brawlerAllies, outro = 'ally') ou confrontos (brawlerEnemies, outro = 'enemy')
-// nos mapas de um modo. As duas tabelas não separam ranqueado de partida normal; na
-// faixa usada, a mistura só acontece em mapa que está nas duas listas. Se o modo
-// inteiro passar do limite de linhas, pede mapa por mapa.
-// push(...linhas) estoura a pilha acima de ~120 mil linhas, e o troféu passa disso.
-function juntar(destino, linhas) {
-  for (const r of linhas) destino.push(r);
-}
-
-async function pares(cubo, outro, mapas, fatias) {
-  const dimensoes = ['brawler', outro, 'map'];
-  const linhas = await consultaCortavel(cubo, dimensoes, ['picks', 'winRate'], { ...fatias, map: mapas });
-  if (linhas.length < LIMITE_LINHAS) return linhas;
-  const porMapa = [];
-  for (const mapa of mapas) juntar(porMapa, await consulta(cubo, dimensoes, ['picks', 'winRate'], { ...fatias, map: [mapa] }));
-  return porMapa;
+  return especiaisNoAr(await buscarEspeciais(btn, Date.now()), fora);
 }
 
 // O efeito de cada patch fica no log, pra conferir o chute contra a medida depois.
@@ -196,29 +112,9 @@ function logMapa(rotulo, m) {
   console.log(`${rotulo}: ${m.partidas != null ? `${m.partidas} partidas` : `${m.total} escolhas`}${m.rotacao ? ' (na rotação)' : ''}${m.estimada ? ' (lista estimada pelo modo)' : ''}`);
 }
 
-// O troféu tem uns 190 mapas, e com os blocos de seis semanas a consulta de todos de uma
-// vez passa das 50 mil linhas. Cada mapa dá umas 500 (120 brawlers em 4 blocos), então
-// vão 80 mapas por pedido; grupo que ainda bater o limite é partido ao meio.
-const MAPAS_POR_PEDIDO = 80;
-
-async function porGruposDeMapas(nomes, pedir) {
-  const linhas = [];
-  const buscar = async (grupo) => {
-    const parte = await pedir(grupo);
-    if (parte.length < LIMITE_LINHAS) return juntar(linhas, parte);
-    if (grupo.length === 1) throw new Error(`${grupo[0]}: um mapa só bateu o limite de ${LIMITE_LINHAS} linhas`);
-    const meio = Math.ceil(grupo.length / 2);
-    await buscar(grupo.slice(0, meio));
-    await buscar(grupo.slice(meio));
-  };
-  for (const grupo of gruposDeMapas(nomes, MAPAS_POR_PEDIDO)) await buscar(grupo);
-  return linhas;
-}
-
-async function gerarRanqueado(desde, anterior) {
-  const lista = mapasDoRanqueado(
-    await consulta('map', ['mode', 'map'], ['picks', 'eventId', 'timestamp'], { season: [diasAtras(14)], powerplay: ['true'] }, 'timestamp'),
-  ).slice(0, LIMITE);
+// pares: o bloco em que começam as duplas e os counters (inicioDosPares).
+async function gerarRanqueado(pares, anterior) {
+  const lista = mapasDoRanqueado(await buscarMapasDoRanqueado(btn, Date.now())).slice(0, LIMITE);
   console.log(`ranqueado: ${lista.length} mapas`);
   // Troca na lista fica no log, pra dar pra conferir depois se foi temporada nova ou erro.
   if (anterior?.mapas && LIMITE === Infinity) {
@@ -230,26 +126,10 @@ async function gerarRanqueado(desde, anterior) {
     if (saiu.length) console.log(`ranqueado: saiu ${saiu.join(', ')}`);
   }
   const agora = Date.now();
-  // Os blocos que terminam dentro do período; o pesarPorIdade corta os dias mais velhos.
-  const base = { season: [diasAtras(DIAS_PERIODO)], powerplay: ['true'] };
-  const daFaixa = (faixa, dimensoes, fatias = {}) =>
-    consulta('map', [...dimensoes, 'season'], ['picks', 'winRate'], { ...base, trophyRangeGte: [String(faixa)], ...fatias });
-  const doModo = await daFaixa(RANK, ['brawler', 'mode']);
-  const comAbaixo = await daFaixa(RANK - 3, ['brawler', 'mode']);
-  const doMapa = await daFaixa(RANK, ['brawler', 'mode', 'map'], { map: lista.map((m) => m.mapa) });
-
-  const fatiasPares = { season: [desde], trophyRangeGte: [String(RANK)] };
-  const aliados = [];
-  const confrontos = [];
-  for (const modo of new Set(lista.map((m) => m.modo))) {
-    const mapas = lista.filter((m) => m.modo === modo).map((m) => m.mapa);
-    juntar(aliados, await pares('brawlerAllies', 'ally', mapas, fatiasPares));
-    juntar(confrontos, await pares('brawlerEnemies', 'enemy', mapas, fatiasPares));
-  }
-
+  const linhas = await buscarRanqueado(btn, { lista, rank: RANK, inicio: pares.de, agora });
   const { parte, patches } = montarRanqueado(
-    { lista, doModo, comAbaixo, doMapa, aliados, confrontos },
-    { agora, patches: config.patches ?? [], desde, rank: RANK },
+    { lista, ...linhas },
+    { agora, patches: config.patches ?? [], desde: pares.rotulo, rank: RANK },
   );
   logPatches('ranqueado', patches);
   for (const m of parte.mapas) logMapa(`ranqueado · ${m.mapa}`, m);
@@ -258,8 +138,8 @@ async function gerarRanqueado(desde, anterior) {
   // As ligas vêm por último, e a falha delas não derruba o Lendário+, que já está pronto:
   // ficam as da última vez, com a data delas, até a coleta do dia seguinte. Na primeira
   // coleta não há última vez, e a parte sai sem ligas.
-  const jaBuscadas = new Map([[RANK - 3, { doModo: comAbaixo }], [RANK, { doModo, doMapa }]]);
-  const ligas = await gerarLigas(lista, daFaixa, jaBuscadas, agora).catch((e) => {
+  const jaBuscadas = new Map([[RANK - 3, { doModo: linhas.comAbaixo }], [RANK, { doModo: linhas.doModo, doMapa: linhas.doMapa }]]);
+  const ligas = await gerarLigas(lista, jaBuscadas, agora).catch((e) => {
     console.warn(`ligas falharam, ${anterior?.ligas ? `ficam as de ${anterior.ligas.geradoEm}` : 'o site sai só com o Lendário+'}: ${e.message}`);
     return anterior?.ligas;
   });
@@ -268,51 +148,24 @@ async function gerarRanqueado(desde, anterior) {
 
 // As quatro ligas abaixo do Lendário+, todas ou nenhuma: cada uma é a diferença entre duas
 // faixas, então um pedido perdido estraga também a vizinha.
-// daFaixa: a consulta do gerarRanqueado; jaBuscadas: Map faixa -> as linhas que ele já tem.
-async function gerarLigas(lista, daFaixa, jaBuscadas, agora) {
-  const faixas = new Map();
-  for (const { faixa } of LIGAS) {
-    const { doModo, doMapa } = jaBuscadas.get(faixa) ?? {};
-    faixas.set(faixa, {
-      doModo: doModo ?? await daFaixa(faixa, ['brawler', 'mode']),
-      doMapa: doMapa ?? await daFaixa(faixa, ['brawler', 'mode', 'map'], { map: lista.map((m) => m.mapa) }),
-    });
-  }
+// jaBuscadas: Map faixa -> as linhas que o gerarRanqueado já tem.
+async function gerarLigas(lista, jaBuscadas, agora) {
+  const faixas = await buscarLigas(btn, { lista, jaBuscadas, agora });
   const ligas = montarLigas({ lista, faixas }, { agora, patches: config.patches ?? [] });
   for (const l of ligas) console.log(`liga ${l.id}: ${l.mapas.length} mapas, ${l.mapas.filter((m) => m.estimada).length} com lista estimada pelo modo`);
   return { geradoEm: new Date().toISOString(), lista: ligas };
 }
 
 // rotacao: Set 'modo|mapa' da API oficial e da aba Especial, ou null se a API falhou.
-async function gerarTrofeu(desde, rotacao) {
-  const base = { powerplay: ['false'], trophyRangeGte: [String(FAIXA_TROFEU)] };
-  const { lista, modos, naRotacao } = mapasDoTrofeu(
-    await consulta('map', ['mode', 'map'], ['picks', 'trophyChange', 'eventId'], { ...base, season: [diasAtras(DIAS_MAPA)] }),
-    rotacao,
-    LIMITE,
-  );
+async function gerarTrofeu(pares, rotacao) {
+  const { lista, modos, naRotacao } = mapasDoTrofeu(await buscarMapasDoTrofeu(btn, Date.now()), rotacao, LIMITE);
   console.log(`troféu: ${lista.length} mapas em ${modos.length} modos; na rotação: ${naRotacao.map((k) => k.split('|')[1]).join(', ') || 'nenhum'}`);
 
   const agora = Date.now();
-  const periodo = { ...base, season: [diasAtras(DIAS_PERIODO)] };
-  const porModo = await consulta('map', ['brawler', 'mode', 'season'], ['picks', 'winRate'], periodo);
-  const doMapa = await porGruposDeMapas(lista.map((m) => m.mapa), (grupo) =>
-    consultaCortavel('map', ['brawler', 'mode', 'map', 'season'], ['picks', 'winRate', 'trophyChange', 'rank'], { ...periodo, map: grupo }));
-
-  const fatiasPares = { season: [desde], trophyRangeGte: [String(FAIXA_TROFEU)] };
-  const aliados = new Map();
-  const confrontos = new Map();
-  for (const modo of modos) {
-    const fatias = { ...fatiasPares, mode: [modo] };
-    aliados.set(modo, await consulta('brawlerAllies', ['brawler', 'ally'], ['picks', 'winRate'], fatias));
-    // No Showdown os inimigos são a sala inteira; confronto direto mede pouco. O null diz
-    // à montagem que não se aplica; modo fora do Map é erro lá.
-    confrontos.set(modo, ehShowdown(modo) ? null : await consulta('brawlerEnemies', ['brawler', 'enemy'], ['picks', 'winRate'], fatias));
-  }
-
+  const linhas = await buscarTrofeu(btn, { lista, modos, inicio: pares.de, agora });
   const { parte, patches } = montarTrofeu(
-    { lista, modos, porModo, doMapa, aliados, confrontos },
-    { agora, patches: config.patches ?? [], desde },
+    { lista, modos, ...linhas },
+    { agora, patches: config.patches ?? [], desde: pares.rotulo },
   );
   logPatches('troféu', patches);
   for (const m of parte.mapas) logMapa(`troféu · ${m.modo} · ${m.mapa}`, m);
@@ -343,9 +196,9 @@ async function main() {
   const coletar = (id) => deveColetar(id, partes, PARTE, Date.now());
   try {
     if (coletar('ranqueado') || coletar('trofeu')) {
-      const desde = await inicioDosBlocos();
-      if (coletar('ranqueado')) partes.ranqueado = await gerarRanqueado(desde, anterior?.partes?.ranqueado);
-      if (coletar('trofeu')) partes.trofeu = await gerarTrofeu(desde, rotacao);
+      const pares = inicioDosPares(BLOCOS, Date.now());
+      if (coletar('ranqueado')) partes.ranqueado = await gerarRanqueado(pares, anterior?.partes?.ranqueado);
+      if (coletar('trofeu')) partes.trofeu = await gerarTrofeu(pares, rotacao);
     }
   } catch (e) {
     if (!partes.ranqueado || !partes.trofeu) throw e;
@@ -377,7 +230,7 @@ async function main() {
   const json = JSON.stringify(dados);
   await writeFile(new URL('dados.json', dir), json);
   await montarPagina(dados);
-  console.log(`ok: site/index.html gerado (${(json.length / 1e6).toFixed(2)} MB de dados, ${pedidosBtn} pedidos ao BTN)`);
+  console.log(`ok: site/index.html gerado (${(json.length / 1e6).toFixed(2)} MB de dados, ${btn.uso.pedidos} pedidos ao BTN; sobram ${btn.uso.resta ?? '?'} dos ${btn.uso.cota ?? '?'} créditos do dia)`);
 }
 
 // Mapas que aparecem nos dados. partes pode faltar, na primeira rodada.
