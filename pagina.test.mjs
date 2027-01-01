@@ -23,20 +23,20 @@ function paginaNaTemporada(agora) {
   const relogio = { agora: Date.parse(agora) };
   const ouvintes = {};
   const p = {
-    relogio, ouvintes, redesenhos: 0,
+    relogio, ouvintes, redesenhos: 0, conferencias: [],
     Date: class extends Date { constructor(...a) { a.length ? super(...a) : super(relogio.agora); } static now() { return relogio.agora; } },
     DADOS: { maxNoRanqueado: { ate: FIM, brawlers: ['EDGAR'] } },
     meus: new Set(['SHELLY']),
     atual: { parte: 'ranqueado' },
     mudouMeus: () => { p.redesenhos++; },
-    conferirVersao: () => {},
+    conferirVersao: (podeRecarregar) => { p.conferencias.push(podeRecarregar); },
     document: { hidden: false, addEventListener: (nome, f) => { ouvintes[nome] = f; } },
     window: { addEventListener: (nome, f) => { ouvintes[nome] = f; } },
-    setInterval: (f) => { ouvintes.intervalo = f; },
+    setInterval: (f, ms) => { ouvintes[`a cada ${ms / 60e3} min`] = f; },
   };
   vm.createContext(p);
   vm.runInContext(trecho(/^const MAX_NO_RANQUEADO = [\s\S]*?(?=^function carregarMeus)/m)
-    + trecho(/^(function conferirPagina[\s\S]*?^\}\n)?document\.addEventListener\('visibilitychange'[\s\S]*?^setInterval\(.*$/m), p);
+    + trecho(/^function voltouPraPagina[\s\S]*?^setInterval\(conferirTemporada.*$/m), p);
   p.tenho = (nome) => vm.runInContext(`tenho(${JSON.stringify(nome)})`, p);
   return p;
 }
@@ -45,7 +45,7 @@ test('durante a temporada, o brawler liberado conta como no máximo, e nada é r
   const p = paginaNaTemporada('2027-01-20T04:00:00-03:00');
   assert.equal(p.tenho('EDGAR'), true);
   p.ouvintes.visibilitychange();
-  p.ouvintes.intervalo();
+  p.ouvintes['a cada 1 min']();
   assert.equal(p.tenho('EDGAR'), true);
   assert.equal(p.redesenhos, 0);
 });
@@ -53,7 +53,7 @@ test('durante a temporada, o brawler liberado conta como no máximo, e nada é r
 for (const [quando, dispara] of [
   ['a pessoa volta para a aba', (o) => o.visibilitychange()],
   ['a página volta pelo voltar do celular', (o) => o.pageshow({ persisted: true })],
-  ['a aba fica aberta na tela', (o) => o.intervalo()],
+  ['a aba fica aberta na tela', (o) => o['a cada 1 min']()],
 ]) {
   test(`temporada que acaba com a página aberta: o MAX sai quando ${quando}, com um redesenho só`, () => {
     const p = paginaNaTemporada('2027-01-20T04:00:00-03:00');
@@ -68,6 +68,26 @@ for (const [quando, dispara] of [
 
 test('página aberta depois do fim da temporada não marca ninguém', () => {
   assert.equal(paginaNaTemporada('2027-01-21T00:00:00-03:00').tenho('EDGAR'), false);
+});
+
+test('no Troféu, o brawler liberado no Ranqueado não conta como no máximo', () => {
+  const p = paginaNaTemporada('2027-01-20T04:00:00-03:00');
+  p.atual = { parte: 'trofeu' };
+  assert.equal(p.tenho('EDGAR'), false);
+});
+
+// Só quem acabou de voltar pode ser recarregado sozinho; com a aba na tela, sai o aviso.
+test('a versão nova é conferida na volta para a aba e a cada 10 minutos', () => {
+  const p = paginaNaTemporada('2027-01-20T04:00:00-03:00');
+  p.ouvintes.visibilitychange();
+  p.ouvintes.pageshow({ persisted: true });
+  p.ouvintes['a cada 10 min']();
+  assert.deepEqual(p.conferencias, [true, true, false]);
+  p.ouvintes.pageshow({ persisted: false });
+  p.document.hidden = true;
+  p.ouvintes.visibilitychange();
+  p.ouvintes['a cada 10 min']();
+  assert.equal(p.conferencias.length, 3, 'aba escondida ou página recém-aberta não confere');
 });
 
 // O primeiro mapa pode estar esperando os mapas do Troféu: ainda não há o que redesenhar.
@@ -111,6 +131,7 @@ function paginaComLinks() {
   return Object.assign(p, {
     abrirLink: (m) => { p.location.hash = '#' + vm.runInContext('chave', p)(m); ouvintes.hashchange(); },
     tocar: (m) => vm.runInContext('selecionar', p)(m),
+    abrirSozinha: (m) => vm.runInContext('selecionar', p)(m, false),
     trofeuChega: async () => { chegou(); await respira(); },
   });
 }
@@ -154,4 +175,14 @@ test('dois links do Troféu seguidos: abre o segundo, sem passar pelo primeiro',
   p.abrirLink(p.doTrofeu[1]);
   await p.trofeuChega();
   assert.deepEqual(abertos, ['Crystal Arcade']);
+});
+
+// A página também abre mapa por conta própria: o lembrado, na abertura. Não é escolha da
+// pessoa, então não cancela o link que ela abriu.
+test('mapa que a página abre sozinha não cancela o link do Troféu', async () => {
+  const p = paginaComLinks();
+  p.abrirLink(p.doTrofeu[0]);
+  p.abrirSozinha(p.hard);
+  await p.trofeuChega();
+  assert.equal(p.atual, p.doTrofeu[0]);
 });

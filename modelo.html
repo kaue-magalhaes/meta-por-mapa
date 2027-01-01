@@ -3337,11 +3337,12 @@ function desenharPerfil() {
 }
 
 // Conta as escolhas de mapa: só a última vale, pra um link do Troféu que ainda carrega não
-// passar por cima do mapa que a pessoa abriu depois.
+// passar por cima do mapa que a pessoa abriu depois. Mapa que a página abre sozinha vem com
+// mexerNoHash falso e não conta.
 let escolha = 0;
 function selecionar(m, mexerNoHash = true) {
   if (!m) return;
-  escolha++;
+  if (mexerNoHash) escolha++;
   if (m !== atual) desligarVoz();
   // Abrir outro mapa do ranqueado começa outra partida. Mapa do troféu não tem partida e não mexe nela.
   if (m.parte === 'ranqueado' && m.mapa !== partida.mapa) novaPartida(m.mapa);
@@ -3579,13 +3580,15 @@ function primeiraRecargaPara(versao) {
 }
 document.getElementById('atualizarVersao').addEventListener('click', () => location.reload());
 document.getElementById('fecharVersao').addEventListener('click', () => { avisoVersao.hidden = true; });
-function conferirPagina(podeRecarregar) {
+function voltouPraPagina() {
   conferirTemporada();
-  conferirVersao(podeRecarregar);
+  conferirVersao(true);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirPagina(true); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) conferirPagina(true); });
-setInterval(() => { if (!document.hidden) conferirPagina(false); }, 10 * 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) voltouPraPagina(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) voltouPraPagina(); });
+setInterval(() => { if (!document.hidden) conferirVersao(false); }, 10 * 60e3);
+// A temporada só lê o relógio, sem pedido: pode ser conferida mais vezes.
+setInterval(conferirTemporada, 60e3);
 // Ao abrir, antes dos mapas do Troféu: cobre também a aba que o celular descartou e
 // restaurou do cache com a página velha.
 conferirVersao(true);
