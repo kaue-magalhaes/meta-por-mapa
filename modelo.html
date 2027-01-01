@@ -1492,14 +1492,20 @@ function conferirTemporada() {
   mudouMeus();
 }
 
+// O que está guardado pode vir estragado, e volta a cada visita: o que não tem o formato
+// certo é ignorado, e o resto fica.
+const soNomes = (v) => (Array.isArray(v) ? v.filter((n) => typeof n === 'string') : []);
+const soSimOuNao = (v) => Object.fromEntries(Object.entries(v ?? {}).filter(([, x]) => typeof x === 'boolean'));
+
 function carregarMeus() {
   meus.clear();
-  sei = guardar.ler('sei:' + (perfil?.tag ?? ''), {});
+  sei = soSimOuNao(guardar.ler('sei:' + (perfil?.tag ?? ''), {}));
   if (!perfil) {
-    for (const b of guardar.ler('meus', [])) meus.add(b);
+    for (const b of soNomes(guardar.ler('meus', []))) meus.add(b);
     return;
   }
-  const { mais = [], menos = [] } = guardar.ler('ajustes:' + perfil.tag, {});
+  const ajustes = guardar.ler('ajustes:' + perfil.tag, null);
+  const [mais, menos] = [soNomes(ajustes?.mais), soNomes(ajustes?.menos)];
   for (const b of perfil.maximizados) if (!menos.includes(b)) meus.add(b);
   for (const b of mais) meus.add(b);
 }

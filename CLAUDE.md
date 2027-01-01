@@ -6,7 +6,7 @@ O `README.md` explica as fontes de dados, os tokens, o deploy e o que fazer depo
 
 ## Como conferir o trabalho
 
-- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (349 testes em 01/01/2027).
+- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (368 testes em 01/01/2027).
 - Um arquivo: `node --test calculo.test.mjs`. Um caso: `node --test --test-name-pattern="freioDeUso"`.
 - Leia o número de testes na saída. Fora da raiz, `node --test` não acha nenhum arquivo e sai com sucesso e `tests 0`.
 - Mudança no `modelo.html`, no `tier.mjs` ou no `draft.mjs` só aparece depois de gerar a página. Peça ao Kauê para rodar `! node atualizar.mjs --so-pagina` (o plugin descrito abaixo não deixa você rodar). Depois sirva a pasta com `python3 -m http.server 8765 --bind 127.0.0.1 -d site` e confira a tela.
@@ -18,12 +18,12 @@ O `README.md` explica as fontes de dados, os tokens, o deploy e o que fazer depo
 - `tier.mjs`: a calibragem da tier list (os cortes de cada tier, `FAIXAS`, e os pesos do freio, `USO_FREIO` e `PESO_USO`), os quatro selos e os textos que dependem desses números.
 - `draft.mjs`: as contas do modo Draft.
 - O gerador cola o `tier.mjs` e o `draft.mjs` dentro da página sem as palavras `export `. Por isso os dois não podem ter `import`, DOM nem nome que já exista no `modelo.html` ou no outro; o teste `nomes colados não colidem` confere os nomes.
-- `modelo.html`: a página inteira, menos as regras que vêm coladas. Só dois assuntos dela têm teste. O `perfil.test.mjs` cobre o que protege o nome do jogador (a função `esc`, a `perfilValido` e os usos do nome). O `pagina.test.mjs` cobre a página aberta por muito tempo (fim da temporada, conferência de versão), a troca de mapa por link e durante um carregamento, e a entrada e a saída do Draft no histórico. Mudou um desses? Rode o teste dele.
+- `modelo.html`: a página inteira, menos as regras que vêm coladas. O `pagina-inteira.test.mjs` abre a página montada, com dados inventados, num navegador de mentira (`navegador.fixture.mjs`): confere que ela abre, desenha e responde ao toque, nunca a aparência. Dois assuntos têm teste mais fundo. O `perfil.test.mjs` cobre o que protege o nome do jogador (a função `esc`, a `perfilValido` e os usos do nome). O `pagina.test.mjs` cobre a página aberta por muito tempo (fim da temporada, conferência de versão), a troca de mapa por link e durante um carregamento, e a entrada e a saída do Draft no histórico. Mudou um desses? Rode o teste dele.
 - `montagem.mjs`: as contas do gerador, que transformam as linhas cruas do BTN em cada parte do site (a lista de cada mapa, as duplas e os counters de cada parte, a escolha dos mapas). Recebe as linhas já buscadas e o "agora"; não faz pedido, não grava arquivo e não lê o relógio.
 - `coleta.mjs`: o que se pede ao BTN: tabelas, filtros, períodos e o tamanho de cada grupo. Consulta nova entra aqui, com teste.
 - `api-btn.mjs`: como se pede: endereço, ritmo, novas tentativas, cota e leitura da resposta da API v1.
 - `atualizar.mjs`: só o que fala com o mundo: argumentos, arquivos, relógio, log, a ordem da coleta e a montagem dos arquivos do site. Importar o arquivo já dispara a coleta, por isso ele não tem teste. Conta nova vai para o `montagem.mjs` ou para o `calculo.mjs`, com teste.
-- `publicacao.mjs`: o que vai em cada arquivo do site e a versão dos dados.
+- `publicacao.mjs`: o que vai em cada arquivo do site, o texto deles (a página montada, o `dados.js` e o `dados-trofeu.js`) e a versão dos dados.
 - `perfil.mjs`: o perfil pela tag. A Worker (`worker/`) importa este arquivo e, por ele, o `nomeBonito` do `calculo.mjs`.
 - `voz/`: a voz do Draft, em módulos que a página baixa no primeiro clique do microfone. `interprete.mjs` transforma texto em marcações (só regras); `marcador.mjs` decide o que cada fala faz com o Draft; `registro.mjs` monta os lotes de texto; `som.mjs` monta o WAV; `ouvido.mjs` é o microfone e o reconhecimento do Chrome; `faixa.mjs` junta tudo e desenha. O `replay.mjs` compara regras velhas e novas nas falas registradas. O `ouvido.mjs` e o `faixa.mjs` não têm teste em node: confira no Chrome.
 - `worker-voz/`: a Worker da voz (`responder.mjs` com as regras, `index.mjs` com a Cloudflare e o SQL). Como publicar, pausar e ler o registro: `README.md`.
