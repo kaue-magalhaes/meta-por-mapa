@@ -1,10 +1,10 @@
 # Meta por Mapa
 
 Quais brawlers escolher em cada mapa de Brawl Stars, no ranqueado e no troféu,
-com counters, duplas e especialistas por mapa, e um modo Draft para o ranqueado
-do Mítico pra cima, que recomenda o brawler conforme os bloqueios e as escolhas
-digitados. Quem usa digita a própria tag e a página marca quem a pessoa tem no
-máximo.
+com counters, duplas e especialistas por mapa. No ranqueado, cada liga tem a
+própria tier list. Do Mítico pra cima, um modo Draft recomenda o brawler conforme
+os bloqueios e as escolhas digitados; no Diamante, ele só marca os bloqueios. Quem
+usa digita a própria tag e a página marca quem a pessoa tem no máximo.
 
 Os dados vêm das partidas registradas pelo [Brawl Time Ninja](https://brawltime.ninja).
 As contas (vitória ajustada, tiers, duplas, counters) são deste projeto. Não é um
