@@ -10,13 +10,14 @@ import { join } from 'node:path'
 
 const SCRIPT = join(import.meta.dirname, 'publicar.sh')
 
-// Cada comando falso anota a chamada e falha nas primeiras `falhas[nome]` vezes.
-function publicar(falhas = {}) {
+// Cada comando falso anota a chamada e falha nas primeiras `falhas[nome]` vezes. `extras` são
+// arquivos a mais na pasta site; `publicados` são os que estavam na pasta enviada.
+function publicar(falhas = {}, extras = []) {
   const raiz = mkdtempSync(join(tmpdir(), 'publicar-teste-'))
   try {
     const bin = join(raiz, 'bin')
     for (const pasta of ['bin', 'deploy', 'site', 'tmp']) mkdirSync(join(raiz, pasta))
-    for (const arquivo of ['index.html', 'dados.js', 'dados-trofeu.js', 'estado.json']) writeFileSync(join(raiz, 'site', arquivo), '')
+    for (const arquivo of ['index.html', 'dados.js', 'dados-trofeu.js', 'estado.json', ...extras]) writeFileSync(join(raiz, 'site', arquivo), '')
     copyFileSync(SCRIPT, join(raiz, 'deploy', 'publicar.sh'))
 
     const falso = (nome, corpo) => {
@@ -39,7 +40,7 @@ fi`)
     falso('sleep', 'passo espera 0')
     falso('git', `case " $* " in
   *" ls-remote "*) passo ls-remote ${falhas.lsRemote ?? 0} && printf 'visto%s\\trefs/heads/gh-pages\\n' "$(grep -cx ls-remote "${raiz}/chamadas")" ;;
-  *" push "*) echo "$*" >> "${raiz}/push"; passo push ${falhas.push ?? 0} ;;
+  *" push "*) echo "$*" >> "${raiz}/push"; ls "$2" > "${raiz}/publicados"; passo push ${falhas.push ?? 0} ;;
 esac`)
 
     const { status, stdout } = spawnSync('bash', [join(raiz, 'deploy', 'publicar.sh')], {
@@ -49,7 +50,7 @@ esac`)
     })
     const ler = (arquivo) => existsSync(join(raiz, arquivo)) ? readFileSync(join(raiz, arquivo), 'utf8').trim().split('\n') : []
     const chamadas = ler('chamadas')
-    return { status, stdout, chamadas, pushes: ler('push'), vezes: (nome) => chamadas.filter((c) => c === nome).length }
+    return { status, stdout, chamadas, pushes: ler('push'), publicados: ler('publicados'), vezes: (nome) => chamadas.filter((c) => c === nome).length }
   } finally {
     rmSync(raiz, { recursive: true, force: true })
   }
@@ -61,6 +62,17 @@ test('com rede, publica de primeira e sem esperar', () => {
   assert.deepEqual(r.chamadas, ['rede', 'testes', 'gerador', 'ls-remote', 'push'])
   assert.match(r.pushes[0], /--force-with-lease=gh-pages:visto1 /)
   assert.match(r.stdout, /publicado em/)
+})
+
+test('publica os arquivos das ligas quando eles existem, e sai igual sem eles', () => {
+  const sempre = ['dados-trofeu.js', 'dados.js', 'estado.json', 'index.html']
+  const ligas = ['dados-liga-bronze-prata.js', 'dados-liga-ouro.js']
+  const com = publicar({}, ligas)
+  assert.equal(com.status, 0)
+  assert.deepEqual(com.publicados.sort(), [...ligas, ...sempre].sort())
+  const sem = publicar()
+  assert.equal(sem.status, 0)
+  assert.deepEqual(sem.publicados.sort(), sempre)
 })
 
 test('PC que acabou de acordar: só gera depois que a rede volta', () => {

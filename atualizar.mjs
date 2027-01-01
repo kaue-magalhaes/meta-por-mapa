@@ -385,13 +385,15 @@ const mapasDe = (partes) => Object.values(partes ?? {}).flatMap((p) => p.mapas.m
 const nomesEImagens = (partes) =>
   atualizarNomesEImagens(dir, mapasDe(partes), brawlersDe(partes), { brawlersOficiais: async () => (await oficial('/brawlers')).items });
 
-// O site são três arquivos. A página é o modelo.html com as regras da tier list (tier.mjs) e
-// as contas do Draft (draft.mjs), os dois sem os export, pra rodar como script comum; a
-// troca usa função porque o texto trocado pode ter $, que o replace com texto leria como
-// padrão. Os dados vão à parte, pra página chegar leve: o dados.js tem tudo menos os mapas
-// do Troféu (64% do peso), que ficam no dados-trofeu.js e só são baixados quando alguém
-// abre esse modo. Os dois guardam o JSON num texto lido por JSON.parse, que o navegador lê
-// mais rápido que um objeto escrito em JS.
+// O site são três arquivos, mais um por liga do Ranqueado (dados-liga-<id>.js), que a página
+// só baixa quando alguém escolhe a liga; o dados.js leva só o nome e a data delas.
+// A página é o modelo.html com as regras da tier list (tier.mjs) e as contas
+// do Draft (draft.mjs), os dois sem os export, pra rodar como script comum; a troca usa
+// função porque o texto trocado pode ter $, que o replace com texto leria como padrão.
+// Os dados vão à parte, pra página chegar leve: o dados.js tem tudo menos os mapas do Troféu
+// (64% do peso), que ficam no dados-trofeu.js e só são baixados quando alguém abre
+// esse modo. Todos guardam o JSON num texto lido por JSON.parse, que o navegador lê mais
+// rápido que um objeto escrito em JS.
 // A tabela de confrontos vai compacta (compactarTabela, no draft.mjs) e a página a remonta.
 // A rotação vai só no estado.json, com a versão dos dados (publicacao.mjs). A lista do
 // máximo no Ranqueado e o endereço da Worker entram aqui, e não no dados.json, pra que o
@@ -405,10 +407,11 @@ async function montarPagina(dados) {
   for (const aviso of avisosWorker) console.warn(`worker, no config.json: ${aviso}`);
   // A voz é um extra: se ela falhar, o site sai sem o microfone em vez de não sair.
   const voz = await gravarVoz().catch((e) => { console.warn(`voz: ficou de fora desta rodada: ${e.message}`); return null; });
-  const { principal, trofeu, rotacao } = separarRotacao({ ...dados, maxNoRanqueado, worker, voz }, compactarTabela);
+  const { principal, trofeu, ligas, rotacao } = separarRotacao({ ...dados, maxNoRanqueado, worker, voz }, compactarTabela);
   const jsonPrincipal = JSON.stringify(principal);
   const jsonTrofeu = JSON.stringify(trofeu);
-  const versao = versaoDe(jsonPrincipal, jsonTrofeu);
+  const jsonLigas = ligas.map((l) => ({ id: l.id, json: JSON.stringify(l.mapas) }));
+  const versao = versaoDe(jsonPrincipal, jsonTrofeu, ...jsonLigas.map((l) => l.json));
   const anterior = await readFile(new URL('site/estado.json', dir), 'utf8').then(JSON.parse).catch(() => null);
   const em = versaoEm(anterior, versao, new Date().toISOString());
   const pagina = modelo
@@ -424,6 +427,9 @@ async function montarPagina(dados) {
   // A versão vai junto: a borda do GitHub Pages ignora o ?v= e pode entregar o arquivo de
   // outra geração a uma página aberta há horas, que então confere se saiu versão nova.
   await writeFile(new URL('site/dados-trofeu.js', dir), `trofeuChegou(${lerDepois(jsonTrofeu)}, ${JSON.stringify(versao)});\n`);
+  for (const { id, json } of jsonLigas) {
+    await writeFile(new URL(`site/dados-liga-${id}.js`, dir), `ligaChegou(${JSON.stringify(id)}, ${lerDepois(json)}, ${JSON.stringify(versao)});\n`);
+  }
   const estado = montarEstado({ publicadoEm: new Date().toISOString(), partes: dados.partes, versao, versaoEm: em, rotacao });
   await writeFile(new URL('site/estado.json', dir), JSON.stringify(estado));
 }

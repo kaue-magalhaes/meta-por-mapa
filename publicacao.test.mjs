@@ -56,6 +56,32 @@ test('separarRotacao sem rotação nem Troféu não quebra', () => {
   assert.deepEqual(separarRotacao(d).trofeu, []);
 });
 
+// A mesma rodada com as ligas, como o gerador grava no dados.json.
+const LIGAS_EM = '2026-11-22T07:05:00.000Z';
+const comLigas = (brawler = 'Nita') => {
+  const d = rodada('17', null);
+  d.partes.ranqueado.ligas = { geradoEm: LIGAS_EM, lista: [
+    { id: 'ouro', mapas: [mapa('gemGrab', 'Hard Rock Mine', { brawlers: [{ nome: brawler }] })] },
+    { id: 'mitico', mapas: [mapa('gemGrab', 'Hard Rock Mine')] },
+  ] };
+  return d;
+};
+
+test('separarRotacao deixa no principal só o nome e a data das ligas, e devolve os mapas à parte', () => {
+  const d = comLigas();
+  const s = separarRotacao(d);
+  assert.deepEqual(s.principal.partes.ranqueado.ligas, { geradoEm: LIGAS_EM, lista: [{ id: 'ouro', nome: 'Ouro' }, { id: 'mitico', nome: 'Mítico' }] });
+  assert.deepEqual(s.ligas, d.partes.ranqueado.ligas.lista);
+  // A busca do Draft e a voz acham quem só aparece numa liga.
+  assert.deepEqual(s.principal.brawlers, ['Shelly', 'Nita']);
+});
+
+test('separarRotacao sem ligas não cria o campo: a página não mostra a escolha', () => {
+  const s = separarRotacao(rodada('17', null));
+  assert.deepEqual(s.ligas, []);
+  assert.ok(!('ligas' in s.principal.partes.ranqueado));
+});
+
 test('versaoEm guarda a hora da versão enquanto ela é a mesma', () => {
   const anterior = { versao: 'abc', versaoEm: '2026-11-22T07:20:00.000Z' };
   assert.equal(versaoEm(anterior, 'abc', '2026-11-22T18:00:00.000Z'), '2026-11-22T07:20:00.000Z');
@@ -71,11 +97,21 @@ test('montarEstado mantém os campos que o robô de site parado lê', () => {
   assert.deepEqual(estado, {
     publicadoEm: '2026-11-22T18:00:00.000Z',
     estatisticasEm: '2026-11-22T07:00:00.000Z',
+    ligasEm: null,
     versao: 'abc',
     versaoEm: 'v',
     rotacaoEm: '2026-11-22T18:00:00.000Z',
     rotacao: ['gemGrab|Emotional Detachment'],
   });
+});
+
+test('montarEstado diz a data das ligas, sem mexer na das estatísticas que o robô lê', () => {
+  const d = comLigas();
+  // As ligas falham há dias: a data delas é mais velha que a de todas as partes.
+  d.partes.ranqueado.ligas.geradoEm = '2026-11-19T07:05:00.000Z';
+  const estado = montarEstado({ publicadoEm: d.geradoEm, partes: d.partes, versao: 'abc', versaoEm: 'v', rotacao: separarRotacao(d).rotacao });
+  assert.equal(estado.ligasEm, '2026-11-19T07:05:00.000Z');
+  assert.equal(estado.estatisticasEm, '2026-11-22T07:00:00.000Z');
 });
 
 test('listaDoMaximo leva a lista do config com o nome da página e avisa do que não confere', () => {

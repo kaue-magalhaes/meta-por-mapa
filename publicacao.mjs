@@ -9,6 +9,7 @@
 
 import { createHash } from 'node:crypto';
 import { nomeBonito } from './calculo.mjs';
+import { LIGAS } from './ligas.mjs';
 
 const chaveDoMapa = (m) => `${m.modo}|${m.mapa}`;
 
@@ -16,18 +17,25 @@ const chaveDoMapa = (m) => `${m.modo}|${m.mapa}`;
 // listaDoMaximo e o endereço do enderecoDaWorker). Devolve o conteúdo do dados.js (principal) e do dados-trofeu.js
 // (trofeu), os dois sem a rotação, e a rotação à parte. A tabela de confrontos sai como
 // compactar devolver.
+// ligas: [{ id, mapas }], um arquivo para cada, baixado só quando alguém escolhe a liga. O
+// principal leva só o id, o nome e a data delas; sem coleta de ligas, nem o campo.
 export function separarRotacao(dados, compactar = (tabela) => tabela) {
   const compactos = (mapas) => mapas.map(({ rotacao, ...m }) => (m.tabela ? { ...m, tabela: compactar(m.tabela) } : m));
   const doTrofeu = dados.partes.trofeu;
+  const ligas = dados.partes.ranqueado?.ligas?.lista ?? [];
+  const nomeDaLiga = (id) => LIGAS.find((l) => l.id === id).nome;
   // geradoEm muda a cada rodada e não diz nada sobre o conteúdo: fica no estado.json.
   const { geradoEm, ...resto } = dados;
   const principal = {
     ...resto,
     // Todo brawler que aparece em algum mapa, na ordem dos mapas: a busca do Draft acha
-    // também quem só aparece no Troféu, antes de os mapas dele chegarem.
-    brawlers: [...new Set(Object.values(dados.partes).flatMap((p) => p.mapas.flatMap((m) => m.brawlers.map((b) => b.nome))))],
+    // também quem só aparece no Troféu ou numa liga, antes de os mapas dela chegarem.
+    brawlers: [...new Set([...Object.values(dados.partes), ...ligas].flatMap((p) => p.mapas.flatMap((m) => m.brawlers.map((b) => b.nome))))],
     partes: Object.fromEntries(Object.entries(dados.partes).map(([id, p]) => {
-      if (id !== 'trofeu') return [id, { ...p, mapas: compactos(p.mapas) }];
+      if (id !== 'trofeu') {
+        const resumo = p.ligas && { ligas: { ...p.ligas, lista: p.ligas.lista.map((l) => ({ id: l.id, nome: nomeDaLiga(l.id) })) } };
+        return [id, { ...p, ...resumo, mapas: compactos(p.mapas) }];
+      }
       const { rotacaoEm, ...semHora } = p;
       return [id, { ...semHora, mapas: [] }];
     })),
@@ -35,6 +43,7 @@ export function separarRotacao(dados, compactar = (tabela) => tabela) {
   return {
     principal,
     trofeu: compactos(doTrofeu?.mapas ?? []),
+    ligas,
     rotacao: {
       // Sem a API oficial nunca ter respondido, não há rotação: a página não marca nada.
       em: doTrofeu?.rotacaoEm ?? null,
@@ -61,6 +70,9 @@ export function montarEstado({ publicadoEm, partes, versao, versaoEm: em, rotaca
   return {
     publicadoEm,
     estatisticasEm: Object.values(partes).map((p) => p.geradoEm).sort()[0],
+    // À parte do estatisticasEm: a coleta das ligas pode falhar sozinha, e o robô não olha
+    // este campo. null: as ligas ainda não foram coletadas.
+    ligasEm: partes.ranqueado?.ligas?.geradoEm ?? null,
     versao,
     versaoEm: em,
     rotacaoEm: rotacao.em,
