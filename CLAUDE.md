@@ -6,7 +6,7 @@ O `README.md` explica as fontes de dados, os tokens, o deploy e o que fazer depo
 
 ## Como conferir o trabalho
 
-- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (392 testes em 01/01/2027).
+- `node --test` na raiz roda todos os testes, inclusive os da Worker. Sem rede, em uns 6 segundos (397 testes em 01/01/2027).
 - Um arquivo: `node --test calculo.test.mjs`. Um caso: `node --test --test-name-pattern="freioDeUso"`.
 - Leia o número de testes na saída. Fora da raiz, `node --test` não acha nenhum arquivo e sai com sucesso e `tests 0`.
 - Mudança no `modelo.html`, no `tier.mjs` ou no `draft.mjs` só aparece depois de gerar a página. Peça ao Kauê para rodar `! node atualizar.mjs --so-pagina` (o plugin descrito abaixo não deixa você rodar). Depois sirva a pasta com `python3 -m http.server 8765 --bind 127.0.0.1 -d site` e confira a tela.

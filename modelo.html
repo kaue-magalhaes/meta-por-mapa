@@ -1446,11 +1446,13 @@ const partidaVazia = (mapa) => ({ mapa, marcando: 'bloqueios', bloqueios: [], el
 // Uma partida guardada só serve inteira: os campos de partidaVazia, com os tipos certos e sem
 // passar das vagas de cada grupo. Formato antigo ou guardado estragado quebraria a mesa a
 // cada visita.
+// times só existe numa liga sem turnos (ver ajustarPartidaALiga).
 function partidaValida(p) {
-  const nomes = (g) => Array.isArray(p[g]) && p[g].length <= GRUPOS[g].max && p[g].every((n) => typeof n === 'string');
-  return !!p && typeof p === 'object' && (p.mapa === null || typeof p.mapa === 'string')
-    && Object.hasOwn(GRUPOS, p.marcando) && Object.keys(GRUPOS).every(nomes)
-    && Array.isArray(p.feitos) && p.feitos.every((f) => Object.hasOwn(GRUPOS, f?.grupo) && typeof f.nome === 'string');
+  const marcas = (x, grupos) => !!x && typeof x === 'object' && Object.hasOwn(GRUPOS, x.marcando)
+    && grupos.every((g) => Array.isArray(x[g]) && x[g].length <= GRUPOS[g].max && x[g].every((n) => typeof n === 'string'))
+    && Array.isArray(x.feitos) && x.feitos.every((f) => Object.hasOwn(GRUPOS, f?.grupo) && typeof f.nome === 'string');
+  return marcas(p, Object.keys(GRUPOS)) && (p.mapa === null || typeof p.mapa === 'string')
+    && (p.times === undefined || marcas(p.times, ['eles', 'nos']));
 }
 let partida = guardar.ler('partida', null);
 // A que não serve é descartada sozinha: a tag, os "meus" e o resto do que está guardado ficam.
@@ -1691,6 +1693,7 @@ async function escolherLiga(id) {
   ligaPedida = id;
   avisoDaLiga = `Carregando a lista do ${nomeDaLiga(id)}.`;
   desenharCapa(atual);
+  avisarNoDraft();
   try {
     const mapas = await carregarLiga(id);
     if (ligaPedida !== id) return;
@@ -1698,25 +1701,32 @@ async function escolherLiga(id) {
     aplicarLiga(id, mapas);
     guardar.gravar('liga', id);
     const k = chave(atual);
-    selecionar(TODOS.find((m) => chave(m) === k), false);
+    selecionar(TODOS.find((m) => chave(m) === k), false, false);
+    // A folha do brawler, aberta durante a espera, passa a mostrar a liga nova.
+    if (document.getElementById('folhaBrawler').open) desenharBrawler(atual, brawlerAberto);
   } catch {
     if (ligaPedida !== id) return;
     ligaPedida = ligaAtual;
     avisoDaLiga = `Não deu para carregar a lista do ${nomeDaLiga(id)}. Esta é a do ${nomeDaLiga(ligaAtual)}.`;
     desenharCapa(atual);
-    // Com o Draft aberto a capa está escondida: a frase sai na linha da grade.
     desenharDraft(atual);
-    if (draftAberto()) document.getElementById('draftDica').textContent = avisoDaLiga;
+    avisarNoDraft();
   }
 }
+// Com o Draft aberto a capa está escondida: o aviso da liga sai na linha da grade.
+function avisarNoDraft() {
+  if (draftAberto()) document.getElementById('draftDica').textContent = avisoDaLiga;
+}
 
-// Na abertura, a liga guardada chega antes do primeiro desenho. Se falhar, a página abre no
-// Lendário+ e diz por quê; a liga continua guardada para a próxima visita.
+// Na abertura, a liga guardada chega antes do primeiro desenho. Se falhar ou demorar, a página
+// abre no Lendário+ e diz por quê; a liga continua guardada para a próxima visita.
+const ESPERA_DA_LIGA = 4000;
 async function carregarLigaGuardada() {
   const id = guardar.ler('liga', TOPO);
   if (!LIGAS_DAQUI.some((l) => l.id === id)) return;
   try {
-    aplicarLiga(id, await carregarLiga(id));
+    const demorou = new Promise((_, falhou) => { setTimeout(() => falhou(new Error('a liga demorou')), ESPERA_DA_LIGA); });
+    aplicarLiga(id, await Promise.race([carregarLiga(id), demorou]));
     ligaPedida = id;
   } catch {
     avisoDaLiga = `Não deu para carregar a lista do ${nomeDaLiga(id)}. Esta é a do ${nomeDaLiga(TOPO)}.`;
@@ -1744,7 +1754,8 @@ function fraseDaLiga(m) {
   if (m.parte !== 'ranqueado') return '';
   if (avisoDaLiga) return avisoDaLiga;
   if (ligaAtual === TOPO) return '';
-  if (ligaSemOMapa(m)) return `Ainda sem partidas do ${nomeDaLiga(ligaAtual)} neste mapa. Esta é a lista do ${nomeDaLiga(TOPO)}.`;
+  // A coleta monta todo mapa em toda liga: só falta mapa quando ficaram as listas de outro dia.
+  if (ligaSemOMapa(m)) return `A coleta mais nova do ${nomeDaLiga(ligaAtual)} falhou, e falta a lista deste mapa. Esta é a do ${nomeDaLiga(TOPO)}.`;
   const { geradoEm, ligas } = DADOS.partes.ranqueado;
   if (Date.parse(geradoEm) - Date.parse(ligas.geradoEm) <= LIGA_VELHA) return '';
   return `Lista de ${new Date(ligas.geradoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${hora(ligas.geradoEm)}: a coleta mais nova desta liga falhou.`;
@@ -1768,7 +1779,7 @@ function primeiroDa(parte) {
 function recorte(parte) {
   const p = DADOS.partes[parte];
   return parte === 'ranqueado'
-    ? ['Ranqueado', ligaAtual === TOPO ? `${RANKS[p.rank] ?? 'faixa ' + p.rank} ou acima` : `só ${nomeDaLiga(ligaAtual)}`]
+    ? ['Ranqueado', ligaAtual === TOPO || ligaSemOMapa(atual) ? `${RANKS[p.rank] ?? 'faixa ' + p.rank} ou acima` : `só ${nomeDaLiga(ligaAtual)}`]
     : ['Troféu', `brawler com ${milhar(p.faixa * 100)} troféus ou mais`];
 }
 
@@ -2029,6 +2040,8 @@ busca.addEventListener('keydown', (e) => {
 // A folha abre sempre na parte do mapa atual, no topo e com a busca vazia. No celular a
 // busca não ganha foco, porque o teclado cobriria a lista; na tela larga ganha.
 function abrirTrocarMapa() {
+  // Na abertura, a liga guardada ainda pode estar chegando, e não há mapa aberto.
+  if (!atual) return;
   parteVista = atual.parte;
   busca.value = '';
   desenharSeletor();
@@ -2174,25 +2187,27 @@ function desfazer() {
 
 // Numa liga sem escolha por turnos, as escolhas dos dois times saem da partida: não aparecem
 // ali, e tirariam nomes da lista sem ninguém ver por quê. Voltam quando a pessoa retorna a
-// uma liga com turnos na mesma partida, menos quem foi bloqueado nesse meio-tempo.
-let timesGuardados = null;
+// uma liga com turnos na mesma partida, menos quem foi bloqueado nesse meio-tempo. Até lá
+// ficam em partida.times, com a ordem das marcações e a vez, e sobrevivem a um F5.
 function ajustarPartidaALiga() {
   if (soBloqueio()) {
     const { eles, nos } = partida;
-    if (eles.length || nos.length) timesGuardados = { jogo: numeroDaPartida, eles, nos };
+    if (eles.length || nos.length) partida.times = { eles, nos, feitos: partida.feitos, marcando: partida.marcando };
     for (const g of ['eles', 'nos']) for (const nome of partida[g]) mudar(g, nome, false);
     partida.marcando = 'bloqueios';
   } else {
-    if (timesGuardados?.jogo === numeroDaPartida) {
-      for (const g of ['eles', 'nos']) {
-        for (const nome of timesGuardados[g]) {
-          if (cheio(g) || ondeEsta(nome)) continue;
-          mudar(g, nome, true);
-          partida.feitos.push({ grupo: g, nome });
-        }
-      }
+    const { times } = partida;
+    delete partida.times;
+    if (times) {
+      for (const g of ['eles', 'nos']) for (const nome of times[g]) if (!cheio(g) && !ondeEsta(nome)) mudar(g, nome, true);
+      // O Backspace segue a ordem de verdade: as marcações de antes, depois as feitas sem turnos.
+      const igual = (a) => (b) => a.grupo === b.grupo && a.nome === b.nome;
+      const antes = times.feitos.filter((f) => partida[f.grupo].includes(f.nome));
+      partida.feitos = [...antes, ...partida.feitos.filter((f) => !antes.some(igual(f)))];
+      partida.marcando = times.marcando;
     }
-    timesGuardados = null;
+    // Com os 6 bloqueios marcados na liga sem turnos, a vez passa para os times.
+    andarVez();
   }
   salvarPartida();
 }
@@ -2281,7 +2296,7 @@ function desenharGrade(m) {
 // por que nada marca. nomes são os achados livres para o texto do campo.
 function fraseDaGrade(m, texto, nomes) {
   if (cheio()) return GRUPOS[partida.marcando].cheio;
-  if (!texto) return GRUPOS[partida.marcando].vez;
+  if (!texto) return `${ligaSemOMapa(m) ? `${fraseDaLiga(m)} ` : ''}${GRUPOS[partida.marcando].vez}`;
   if (nomes.length) return `Enter marca ${nomePt(nomes[0])}.`;
   // Quem a busca não acha livre pode já estar marcado: aí a frase diz onde.
   const [marcado] = acharNomes(texto, m, new Set());
@@ -3547,7 +3562,7 @@ function desenharPerfil() {
 // passar por cima do mapa que a pessoa abriu depois. Mapa que a página abre sozinha vem com
 // mexerNoHash falso e não conta.
 let escolha = 0;
-function selecionar(m, mexerNoHash = true) {
+function selecionar(m, mexerNoHash = true, fechar = true) {
   if (!m) return;
   if (mexerNoHash) escolha++;
   if (m !== atual) desligarVoz();
@@ -3566,7 +3581,7 @@ function selecionar(m, mexerNoHash = true) {
   if (!temDraft(m)) sairDoDraft();
   else ajustarPartidaALiga();
   desenharDraft(atual);
-  fecharFolha();
+  if (fechar) fecharFolha();
 }
 
 document.addEventListener('click', (e) => {

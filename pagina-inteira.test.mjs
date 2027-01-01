@@ -171,6 +171,75 @@ test('toda liga abre, guarda a escolha e só mostra Bane e Draft onde o jogo tem
   }
 });
 
+const noDraft = async (p, grupo, ...nomes) => {
+  await p.tocar(`#draftVagas [data-marcando="${grupo}"]`);
+  for (const nome of nomes) await p.tocar(`#draftGrade [data-marcar="${nome}"]`);
+};
+const irPara = async (p, seletor, id) => { p.el(seletor).value = id; p.el(seletor).avisa('change'); await p.chega(); };
+const partidaDe = (p) => JSON.parse(p.janela.localStorage.getItem('partida'));
+
+test('os times saem no Diamante e voltam no Mítico, mesmo depois de recarregar, na ordem em que foram marcados', async () => {
+  const p = await abrir();
+  await p.tocar('#ligarDraft');
+  await noDraft(p, 'nos', 'Piper');
+  await noDraft(p, 'eles', 'Colt', 'Bull');
+  await irPara(p, '#ligaDraft', 'diamante');
+  assert.deepEqual([partidaDe(p).nos, partidaDe(p).eles], [[], []]);
+  await p.tocar('#draftGrade [data-marcar="Bull"]');
+  const depois = await abrir({ guardado: { liga: '"mitico"', partida: JSON.stringify(partidaDe(p)) } });
+  const partida = partidaDe(depois);
+  assert.deepEqual([partida.bloqueios, partida.nos, partida.eles], [['Bull'], ['Piper'], ['Colt']]);
+  assert.deepEqual(partida.feitos.map((f) => f.nome), ['Piper', 'Colt', 'Bull']);
+  assert.ok(!('times' in partida));
+});
+
+test('do Diamante com os 6 bloqueios para o Mítico, a vez passa para os times e a grade aceita toque', async () => {
+  const p = await abrir({ guardado: { liga: '"diamante"' } });
+  await p.tocar('#ligarDraft');
+  await noDraft(p, 'bloqueios', 'Shelly', 'Colt', 'Bull', 'Piper', 'Edgar', 'Mandy');
+  await irPara(p, '#ligaDraft', 'mitico');
+  assert.notEqual(partidaDe(p).marcando, 'bloqueios');
+  assert.ok(p.document.querySelectorAll('#draftGrade [data-marcar]').every((b) => !b.disabled));
+});
+
+test('a liga que chega troca a lista sem fechar a folha aberta na espera, e vale a última escolha', async () => {
+  const p = await abrir();
+  const escolher = (id) => { p.el('#liga').value = id; p.el('#liga').avisa('change'); };
+  escolher('ouro');
+  escolher('diamante');
+  p.el('#trocar').click();
+  // O Diamante chega primeiro e o Ouro, atrasado, não pode tomar o lugar dele.
+  assert.equal(p.document.pedidos.reverse().length, 2);
+  await p.chega();
+  assert.equal(p.el('#folhaMapa').open, true, 'a folha fechou');
+  assert.equal(JSON.parse(p.janela.localStorage.getItem('liga')), 'diamante');
+  assert.match(p.el('#info').textContent, /só Diamante/);
+  assert.doesNotMatch(p.el('#capa').textContent, /Carregando/);
+});
+
+test('arquivo de liga de outra versão não entra: fica o Lendário+, com o aviso', async () => {
+  const certo = LIGAS_JS.get('dados-liga-ouro.js');
+  LIGAS_JS.set('dados-liga-ouro.js', montarLigaJs('ouro', JSON.stringify(ligas.find((l) => l.id === 'ouro').mapas), 'v0'));
+  try {
+    const p = await abrir();
+    await irPara(p, '#liga', 'ouro');
+    assert.match(p.el('#capa').textContent, /Não deu para carregar a lista do Ouro/);
+    assert.match(p.el('#info').textContent, /Lendário I ou acima/);
+  } finally { LIGAS_JS.set('dados-liga-ouro.js', certo); }
+});
+
+test('mapa que falta na liga usa a lista do Lendário+, e a capa, o rodapé e o Draft dizem isso', async () => {
+  const certo = LIGAS_JS.get('dados-liga-mitico.js');
+  LIGAS_JS.set('dados-liga-mitico.js', montarLigaJs('mitico', '[]', 'v1'));
+  try {
+    const p = await abrir({ guardado: { liga: '"mitico"' } });
+    assert.match(p.el('#capa').textContent, /falta a lista deste mapa/);
+    assert.match(p.el('#info').textContent, /Lendário I ou acima/);
+    await p.tocar('#ligarDraft');
+    assert.match(p.el('#draftDica').textContent, /falta a lista deste mapa/);
+  } finally { LIGAS_JS.set('dados-liga-mitico.js', certo); }
+});
+
 test('"Pouca amostra" do Ouro não fala em brawler bloqueado: lá não tem bloqueio', async () => {
   const p = await abrir({ guardado: { liga: '"ouro"' } });
   const blocos = p.el('#estudoBlocos').textContent;

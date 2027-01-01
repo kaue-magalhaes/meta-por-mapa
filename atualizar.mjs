@@ -53,8 +53,8 @@ if (PARTE && !['ranqueado', 'trofeu'].includes(PARTE)) {
 // requests every few minutes instead of ~500 requests in a short timespan"). Desde 31/12 a
 // coleta usa a API pública, no lugar da interna do site, que fecha para nós em 01/02/2027.
 // As regras dela, na documentação: 3.000 créditos por dia, a chave só no servidor e o link
-// para o BTN onde os números aparecem (o rodapé tem). A coleta por dia é escolha nossa: 125
-// pedidos pela conta com os números de 30/12, 28 deles das ligas, um a cada INTERVALO. Fora
+// para o BTN onde os números aparecem (o rodapé tem). A coleta por dia é escolha nossa: 129
+// pedidos pela conta com os números de 30/12, 32 deles das ligas, um a cada INTERVALO. Fora
 // dela sai um pedido por hora, o dos mapas da aba Especial (desde 07/11).
 const TOKEN_BTN = join(homedir(), '.config/brawltime-ninja/token');
 const AGENTE = 'meta-por-mapa (https://kaue-magalhaes.github.io/meta-por-mapa/; kauedemagalhaes27@gmail.com)';
