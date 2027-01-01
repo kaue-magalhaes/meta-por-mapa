@@ -609,6 +609,15 @@ body.em-draft > .pular, body.em-draft > .barra-fixa, body.em-draft > main > :not
 .dm-grupo { min-width: 0; padding: 4px 6px 6px; border: 2px solid transparent; border-radius: 16px; background: var(--cartao); box-shadow: var(--sombra); }
 .dm-grupo.ativo { border-color: var(--acao); box-shadow: 0 3px 0 var(--acao-base); }
 .dm-times .dm-grupo { --vaga: var(--vaga-time); }
+/* A liga, no canto do grupo dos bloqueios. Baixa no desenho, 44 px no toque: a borda
+   transparente conta no toque, e a margem negativa a tira da altura do grupo. */
+.dm-grupo-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dm-liga {
+  height: 44px; margin: -7px -4px; padding: 0 28px 0 10px; border: 7px solid transparent; border-width: 7px 4px; border-radius: 16px; appearance: none;
+  font: 700 16px var(--fonte); color: var(--tinta); cursor: pointer; background: var(--linha-forte) padding-box;
+}
+.dm-liga-caixa { position: relative; display: block; }
+.dm-liga-caixa .seta { position: absolute; right: 10px; top: 50%; translate: 0 -50%; rotate: 90deg; pointer-events: none; }
 /* O rótulo é o botão que muda a vez na mão. Baixo no desenho, 44 px no toque: o ::after sobe
    pelo espaço entre os grupos, onde não há outro botão. */
 .dm-rot {
@@ -1677,6 +1686,9 @@ async function escolherLiga(id) {
     ligaPedida = ligaAtual;
     avisoDaLiga = `Não deu para carregar a lista do ${nomeDaLiga(id)}. Esta é a do ${nomeDaLiga(ligaAtual)}.`;
     desenharCapa(atual);
+    // Com o Draft aberto a capa está escondida: a frase sai na linha da grade.
+    desenharDraft(atual);
+    if (draftAberto()) document.getElementById('draftDica').textContent = avisoDaLiga;
   }
 }
 
@@ -1693,12 +1705,19 @@ async function carregarLigaGuardada() {
   }
 }
 
+const opcoesDeLiga = (ligas) => ligas.map((l) =>
+  `<option value="${l.id}"${l.id === ligaPedida ? ' selected' : ''}>${esc(l.nome)}</option>`).join('');
+const todasAsLigas = () => [...LIGAS_DAQUI, { id: TOPO, nome: nomeDaLiga(TOPO) }];
 // A escolha de liga na capa, e a frase dela quando há algo a dizer.
 function escolhaDeLiga(m) {
   if (m.parte !== 'ranqueado' || !LIGAS_DAQUI.length) return '';
-  const opcoes = [...LIGAS_DAQUI, { id: TOPO, nome: nomeDaLiga(TOPO) }];
-  return `<span class="capa-liga"><label for="liga">Partidas do</label><select id="liga">${opcoes.map((l) =>
-    `<option value="${l.id}"${l.id === ligaPedida ? ' selected' : ''}>${esc(l.nome)}</option>`).join('')}</select></span>`;
+  return `<span class="capa-liga"><label for="liga">Partidas do</label><select id="liga">${opcoesDeLiga(todasAsLigas())}</select></span>`;
+}
+// A mesma escolha dentro do Draft, só com as ligas que têm Draft (Kauê, 01/01/2027).
+function escolhaNoDraft() {
+  if (!LIGAS_DAQUI.length) return '';
+  return `<span class="dm-liga-caixa"><select class="dm-liga" id="ligaDraft" aria-label="Partidas do">${
+    opcoesDeLiga(todasAsLigas().filter((l) => regrasDaLiga(l.id).bloqueio))}</select>${SETA}</span>`;
 }
 // As ligas são coletadas minutos depois do Lendário+. Mais de duas horas de diferença quer
 // dizer que a coleta delas falhou e ficou a lista de outro dia.
@@ -2135,11 +2154,28 @@ function desfazer() {
   return ultimo;
 }
 
-// Quem troca para uma liga sem escolha por turnos fica com os bloqueios e perde as escolhas
-// dos dois times: lá elas não aparecem, e tirariam nomes da lista sem ninguém ver por quê.
-function soOsBloqueios() {
-  for (const g of ['eles', 'nos']) for (const nome of partida[g]) mudar(g, nome, false);
-  partida.marcando = 'bloqueios';
+// Numa liga sem escolha por turnos, as escolhas dos dois times saem da partida: não aparecem
+// ali, e tirariam nomes da lista sem ninguém ver por quê. Voltam quando a pessoa retorna a
+// uma liga com turnos na mesma partida, menos quem foi bloqueado nesse meio-tempo.
+let timesGuardados = null;
+function ajustarPartidaALiga() {
+  if (soBloqueio()) {
+    const { eles, nos } = partida;
+    if (eles.length || nos.length) timesGuardados = { jogo: numeroDaPartida, eles, nos };
+    for (const g of ['eles', 'nos']) for (const nome of partida[g]) mudar(g, nome, false);
+    partida.marcando = 'bloqueios';
+  } else {
+    if (timesGuardados?.jogo === numeroDaPartida) {
+      for (const g of ['eles', 'nos']) {
+        for (const nome of timesGuardados[g]) {
+          if (cheio(g) || ondeEsta(nome)) continue;
+          mudar(g, nome, true);
+          partida.feitos.push({ grupo: g, nome });
+        }
+      }
+    }
+    timesGuardados = null;
+  }
   salvarPartida();
 }
 
@@ -2192,12 +2228,15 @@ function desenharVagas() {
         : `<li aria-hidden="true"><span class="dm-vaga vazia"><span class="dm-vaga-casa num">${i + 1}</span>${legenda}</span></li>`;
     };
     return `<section class="dm-grupo${daVez ? ' ativo' : ''}" data-grupo="${g}" aria-label="${titulo}, ${nomes.length} de ${max}">
-      <button class="dm-rot" type="button" data-marcando="${g}" aria-pressed="${daVez}" aria-keyshortcuts="${tecla}">${titulo}</button>
+      <div class="dm-grupo-topo"><button class="dm-rot" type="button" data-marcando="${g}" aria-pressed="${daVez}" aria-keyshortcuts="${tecla}">${titulo}</button>${g === 'bloqueios' ? escolhaNoDraft() : ''}</div>
       <ol class="dm-casas" style="--n:${max}">${Array.from({ length: max }, (_, i) => casa(nomes[i], i)).join('')}</ol>
     </section>`;
   };
+  // Como na capa, quem trocou de liga pelo teclado continua na escolha.
+  const focoNaLiga = document.activeElement?.id === 'ligaDraft';
   document.getElementById('draftVagas').innerHTML = grupo('bloqueios', false)
     + (soBloqueio() ? '' : `<div class="dm-times">${grupo('nos', true)}${grupo('eles', true)}</div>`);
+  if (focoNaLiga) document.getElementById('ligaDraft')?.focus({ preventScroll: true });
 }
 
 // A grade: os mais escolhidos do mapa que ainda estão livres. Quase sempre o brawler está
@@ -2404,7 +2443,7 @@ caixaDraft.addEventListener('keydown', (e) => {
 // com o modo aberto e sem folha por cima dele: com uma folha aberta, as teclas são dela.
 document.addEventListener('keydown', (e) => {
   if (!draftAberto() || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
-  if (e.target !== caixaDraft && e.target.closest?.('input, textarea')) return;
+  if (e.target !== caixaDraft && e.target.closest?.('input, textarea, select')) return;
   if (e.key === 'Escape') {
     e.preventDefault();
     // O primeiro Esc limpa o campo, como na busca de mapa; com ele vazio, sai do modo.
@@ -2518,7 +2557,7 @@ document.getElementById('vozRegistro').addEventListener('change', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key !== ' ' || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
   if (faixaDaVoz.hidden || !draftAberto() || document.querySelector('dialog[open]')) return;
-  if (e.target === caixaDraft ? caixaDraft.value : e.target.closest?.('button, a, input, textarea')) return;
+  if (e.target === caixaDraft ? caixaDraft.value : e.target.closest?.('button, a, input, textarea, select')) return;
   e.preventDefault();
   alternarVoz();
 });
@@ -3489,7 +3528,7 @@ function selecionar(m, mexerNoHash = true) {
   desenharEstudo(m);
   // Mapa sem Draft (Troféu) aberto com o modo ligado: o modo desliga antes de desenhar.
   if (!temDraft(m)) sairDoDraft();
-  else if (soBloqueio()) soOsBloqueios();
+  else ajustarPartidaALiga();
   desenharDraft(atual);
   fecharFolha();
 }
@@ -3574,7 +3613,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'liga') return escolherLiga(e.target.value);
+  if (e.target.id === 'liga' || e.target.id === 'ligaDraft') return escolherLiga(e.target.value);
   // As duas caixas da folha do brawler valem para o brawler aberto nela.
   if (e.target.id === 'tenho') {
     e.target.checked ? meus.add(brawlerAberto) : meus.delete(brawlerAberto);
