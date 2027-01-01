@@ -64,6 +64,27 @@ export const versaoDe = (...conteudos) => {
 // estado.json pode chegar mais velho que a página, e versão só diferente não basta.
 export const versaoEm = (anterior, versao, agora) => (anterior?.versao === versao && anterior.versaoEm ? anterior.versaoEm : agora);
 
+// O index.html: o modelo.html com as regras da tier list (tier.mjs) e as contas do Draft
+// (draft.mjs), os dois sem os export, pra rodar como script comum. A troca usa função porque
+// o texto trocado pode ter $, que o replace com texto leria como padrão.
+const semExport = (texto) => texto.replace(/^export /gm, '');
+export const montarHtml = ({ modelo, tier, draft }, versao) => modelo
+  .replace('/*__TIER__*/', () => semExport(tier))
+  .replace('/*__DRAFT__*/', () => semExport(draft))
+  .replaceAll('__VERSAO__', versao);
+
+// O JSON vai num texto lido por JSON.parse, que o navegador lê mais rápido que um objeto
+// escrito em JS.
+const lerDepois = (json) => `JSON.parse(${JSON.stringify(json)})`;
+// O dados.js. A versão entra no fim do objeto, sem refazer o JSON inteiro.
+export const montarDadosJs = (json, versao, em) =>
+  `const DADOS = ${lerDepois(`${json.slice(0, -1)},"versao":${JSON.stringify(versao)},"versaoEm":${JSON.stringify(em)}}`)};\n`;
+// O dados-trofeu.js. A versão vai junto: a borda do GitHub Pages ignora o ?v= e pode entregar
+// o arquivo de outra geração a uma página aberta há horas, que então confere se saiu versão nova.
+export const montarTrofeuJs = (json, versao) => `trofeuChegou(${lerDepois(json)}, ${JSON.stringify(versao)});\n`;
+// O dados-liga-<id>.js, um por liga abaixo do Lendário+. A página recusa o de outra versão.
+export const montarLigaJs = (id, json, versao) => `ligaChegou(${JSON.stringify(id)}, ${lerDepois(json)}, ${JSON.stringify(versao)});\n`;
+
 // O estado.json. O robô de site parado (.github/workflows/aviso-site-parado.yml) lê o
 // estatisticasEm: os campos podem crescer, nunca sumir.
 export function montarEstado({ publicadoEm, partes, versao, versaoEm: em, rotacao }) {

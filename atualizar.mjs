@@ -30,7 +30,7 @@ import { nomeBonito, especiaisNoAr } from './calculo.mjs';
 import { atributosDaSemana } from './wiki.mjs';
 import { atualizarNomesEImagens } from './imagens.mjs';
 import { compactarTabela } from './draft.mjs';
-import { separarRotacao, versaoDe, versaoEm, montarEstado, listaDoMaximo, enderecoDaWorker, configDaVoz, pastasVelhas } from './publicacao.mjs';
+import { separarRotacao, versaoDe, versaoEm, montarHtml, montarDadosJs, montarTrofeuJs, montarLigaJs, montarEstado, listaDoMaximo, enderecoDaWorker, configDaVoz, pastasVelhas } from './publicacao.mjs';
 import { MIN_PARTIDAS, ORDEM_RANQUEADO, deveColetar, brawlersDe, mapasDoRanqueado, montarRanqueado, montarLigas, mapasDoTrofeu, montarTrofeu } from './montagem.mjs';
 
 const dir = new URL('.', import.meta.url);
@@ -238,22 +238,17 @@ const mapasDe = (partes) => Object.values(partes ?? {}).flatMap((p) => p.mapas.m
 const nomesEImagens = (partes) =>
   atualizarNomesEImagens(dir, mapasDe(partes), brawlersDe(partes), { brawlersOficiais: async () => (await oficial('/brawlers')).items });
 
-// O site são três arquivos, mais um por liga do Ranqueado (dados-liga-<id>.js), que a página
-// só baixa quando alguém escolhe a liga; o dados.js leva só o nome e a data delas.
-// A página é o modelo.html com as regras da tier list (tier.mjs) e as contas
-// do Draft (draft.mjs), os dois sem os export, pra rodar como script comum; a troca usa
-// função porque o texto trocado pode ter $, que o replace com texto leria como padrão.
-// Os dados vão à parte, pra página chegar leve: o dados.js tem tudo menos os mapas do Troféu
-// (64% do peso), que ficam no dados-trofeu.js e só são baixados quando alguém abre
-// esse modo. Todos guardam o JSON num texto lido por JSON.parse, que o navegador lê mais
-// rápido que um objeto escrito em JS.
+// O site são três arquivos, mais um por liga do Ranqueado (dados-liga-<id>.js), e o texto de
+// cada um é montado no publicacao.mjs. Os dados vão à parte, pra página chegar leve: o
+// dados.js tem tudo menos os mapas do Troféu (64% do peso), que ficam no dados-trofeu.js e só
+// são baixados quando alguém abre esse modo. O arquivo de uma liga também só é baixado quando
+// alguém a escolhe; o dados.js leva só o nome e a data delas.
 // A tabela de confrontos vai compacta (compactarTabela, no draft.mjs) e a página a remonta.
 // A rotação vai só no estado.json, com a versão dos dados (publicacao.mjs). A lista do
 // máximo no Ranqueado e o endereço da Worker entram aqui, e não no dados.json, pra que o
 // --so-pagina também leve o que mudou no config.json.
 async function montarPagina(dados) {
   const [modelo, tier, draft] = await Promise.all(['modelo.html', 'tier.mjs', 'draft.mjs'].map((f) => readFile(new URL(f, dir), 'utf8')));
-  const semExport = (texto) => texto.replace(/^export /gm, '');
   const { lista: maxNoRanqueado, avisos } = listaDoMaximo(config.maxNoRanqueado, brawlersDe(dados.partes));
   for (const aviso of avisos) console.warn(`maxNoRanqueado, no config.json: ${aviso}`);
   const { worker, avisos: avisosWorker } = enderecoDaWorker(config.worker);
@@ -267,21 +262,12 @@ async function montarPagina(dados) {
   const versao = versaoDe(jsonPrincipal, jsonTrofeu, ...jsonLigas.map((l) => l.json));
   const anterior = await readFile(new URL('site/estado.json', dir), 'utf8').then(JSON.parse).catch(() => null);
   const em = versaoEm(anterior, versao, new Date().toISOString());
-  const pagina = modelo
-    .replace('/*__TIER__*/', () => semExport(tier))
-    .replace('/*__DRAFT__*/', () => semExport(draft))
-    .replaceAll('__VERSAO__', versao);
-  // O texto vai num JSON.parse: a versão entra no fim do objeto, sem refazer o JSON inteiro.
-  const lerDepois = (json) => `JSON.parse(${JSON.stringify(json)})`;
-  const comVersao = `${jsonPrincipal.slice(0, -1)},"versao":${JSON.stringify(versao)},"versaoEm":${JSON.stringify(em)}}`;
   await mkdir(new URL('site/', dir), { recursive: true });
-  await writeFile(new URL('site/index.html', dir), pagina);
-  await writeFile(new URL('site/dados.js', dir), `const DADOS = ${lerDepois(comVersao)};\n`);
-  // A versão vai junto: a borda do GitHub Pages ignora o ?v= e pode entregar o arquivo de
-  // outra geração a uma página aberta há horas, que então confere se saiu versão nova.
-  await writeFile(new URL('site/dados-trofeu.js', dir), `trofeuChegou(${lerDepois(jsonTrofeu)}, ${JSON.stringify(versao)});\n`);
+  await writeFile(new URL('site/index.html', dir), montarHtml({ modelo, tier, draft }, versao));
+  await writeFile(new URL('site/dados.js', dir), montarDadosJs(jsonPrincipal, versao, em));
+  await writeFile(new URL('site/dados-trofeu.js', dir), montarTrofeuJs(jsonTrofeu, versao));
   for (const { id, json } of jsonLigas) {
-    await writeFile(new URL(`site/dados-liga-${id}.js`, dir), `ligaChegou(${JSON.stringify(id)}, ${lerDepois(json)}, ${JSON.stringify(versao)});\n`);
+    await writeFile(new URL(`site/dados-liga-${id}.js`, dir), montarLigaJs(id, json, versao));
   }
   const estado = montarEstado({ publicadoEm: new Date().toISOString(), partes: dados.partes, versao, versaoEm: em, rotacao });
   await writeFile(new URL('site/estado.json', dir), JSON.stringify(estado));

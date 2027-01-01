@@ -1496,19 +1496,34 @@ let sei = {};
 // No ranqueado o jogo deixa alguns brawlers no máximo pra todo mundo até o fim da
 // temporada, mesmo pra quem não tem. A lista e o fim vêm do config.json (maxNoRanqueado,
 // trocado a cada temporada); passado o fim, ninguém é marcado até a lista nova entrar.
-const MAX_NO_RANQUEADO = new Set(DADOS.maxNoRanqueado && new Date() < new Date(DADOS.maxNoRanqueado.ate) ? DADOS.maxNoRanqueado.brawlers : []);
+const MAX_NO_RANQUEADO = new Set(DADOS.maxNoRanqueado?.brawlers);
+const naTemporada = () => !!DADOS.maxNoRanqueado && Date.now() < Date.parse(DADOS.maxNoRanqueado.ate);
+// Guardado, e não lido do relógio a cada uso: a tela inteira muda junta, no conferirTemporada.
+let maxValendo = naTemporada();
 // Se a pessoa joga com o brawler no máximo neste mapa. A caixa "Tenho no máximo" e o
 // que fica guardado continuam valendo só o que é dela.
-const tenho = (nome) => meus.has(nome) || (atual?.parte === 'ranqueado' && MAX_NO_RANQUEADO.has(nome));
+const tenho = (nome) => meus.has(nome) || (maxValendo && atual?.parte === 'ranqueado' && MAX_NO_RANQUEADO.has(nome));
+// A temporada pode acabar com a página aberta.
+function conferirTemporada() {
+  if (!maxValendo || naTemporada()) return;
+  maxValendo = false;
+  mudouMeus();
+}
+
+// O que está guardado pode vir estragado, e volta a cada visita: o que não tem o formato
+// certo é ignorado, e o resto fica.
+const soNomes = (v) => (Array.isArray(v) ? v.filter((n) => typeof n === 'string') : []);
+const soSimOuNao = (v) => Object.fromEntries(Object.entries(v ?? {}).filter(([, x]) => typeof x === 'boolean'));
 
 function carregarMeus() {
   meus.clear();
-  sei = guardar.ler('sei:' + (perfil?.tag ?? ''), {});
+  sei = soSimOuNao(guardar.ler('sei:' + (perfil?.tag ?? ''), {}));
   if (!perfil) {
-    for (const b of guardar.ler('meus', [])) meus.add(b);
+    for (const b of soNomes(guardar.ler('meus', []))) meus.add(b);
     return;
   }
-  const { mais = [], menos = [] } = guardar.ler('ajustes:' + perfil.tag, {});
+  const ajustes = guardar.ler('ajustes:' + perfil.tag, null);
+  const [mais, menos] = [soNomes(ajustes?.mais), soNomes(ajustes?.menos)];
   for (const b of perfil.maximizados) if (!menos.includes(b)) meus.add(b);
   for (const b of mais) meus.add(b);
 }
@@ -2380,6 +2395,8 @@ let antesDoDraft = null;
 // com o mesmo endereço e o estado { draft: true }, e o voltar (popstate, lá embaixo) fecha o
 // modo. "Sair" e Esc voltam essa entrada (sairDoDraft), para o histórico não acumular uma
 // entrada por abertura. Depois de um F5 a entrada já está lá, e o modo reaberto não põe outra.
+// A entrada de baixo leva { antesDoDraft: true }: é por ela que o popstate distingue o voltar
+// de um link aberto com o modo ligado, que também dispara popstate.
 const naEntradaDoDraft = () => history.state?.draft === true;
 // O voltar que sairDoDraft pediu e que ainda não chegou ao popstate.
 let saindoDoDraft = false;
@@ -2396,7 +2413,13 @@ function abrirDraft() {
     document.body.classList.add('em-draft');
     modoDraft.hidden = false;
     lembrarModo(true);
-    if (!naEntradaDoDraft()) history.pushState({ draft: true }, '');
+    // Entrar no modo é ficar neste mapa: um link do Troféu que ainda carrega não vale mais, e
+    // o endereço dele sai da barra.
+    escolha++;
+    if (!naEntradaDoDraft()) {
+      history.replaceState({ antesDoDraft: true }, '', '#' + chave(atual));
+      history.pushState({ draft: true }, '');
+    }
     scrollTo({ top: 0, behavior: 'instant' });
   }
   // Quem chega com o grupo da vez já cheio (marcado pela folha do brawler) recebe a vez seguinte.
@@ -3517,8 +3540,13 @@ function desenharPerfil() {
     : `<p>${temLista() ? `Sem tag, com ${meus.size} ${meus.size === 1 ? 'marcado' : 'marcados'} na mão.` : 'Sem tag.'}<small>Dá para marcar na mão também: "Tenho no máximo", na folha de cada brawler.</small></p>`;
 }
 
+// Conta as escolhas de mapa: só a última vale, pra um link do Troféu que ainda carrega não
+// passar por cima do mapa que a pessoa abriu depois. Mapa que a página abre sozinha vem com
+// mexerNoHash falso e não conta.
+let escolha = 0;
 function selecionar(m, mexerNoHash = true) {
   if (!m) return;
+  if (mexerNoHash) escolha++;
   if (m !== atual) desligarVoz();
   // Abrir outro mapa do ranqueado começa outra partida. Mapa do troféu não tem partida e não mexe nela.
   if (m.parte === 'ranqueado' && m.mapa !== partida.mapa) novaPartida(m.mapa);
@@ -3656,9 +3684,11 @@ document.getElementById('perfilEstado').addEventListener('click', (e) => {
 // Quem a pessoa tem no máximo mudou (perfil buscado ou tirado, "Tenho no máximo" na folha):
 // tudo o que depende da lista é redesenhado.
 function mudouMeus() {
-  info();
   desenharPerfil();
   document.getElementById('filtroMeus').hidden = !temLista();
+  // Na abertura, o perfil pode chegar antes do primeiro mapa: o selecionar() desenha o resto.
+  if (!atual) return;
+  info();
   desenharFicha(atual);
   desenharLista(atual);
   desenharEstudo(atual);
@@ -3682,25 +3712,36 @@ document.getElementById('soMeus').checked = guardar.ler('soMeus', false);
 // Links antigos (#hideout) e o mapa lembrado antes das partes apontam pro ranqueado pelo nome.
 const porChave = (k) => TODOS.find((m) => chave(m) === k)
   ?? TODOS.find((m) => m.parte === 'ranqueado' && (slug(m.mapa) === k || m.mapa === k));
+// O mapa pedido no endereço. Link quebrado (um % solto) vale como está, e não acha mapa nenhum.
+function noEndereco() {
+  const k = location.hash.slice(1);
+  try { return decodeURIComponent(k); } catch { return k; }
+}
 // Link colado ou editado com a página aberta também troca o mapa.
 window.addEventListener('hashchange', () => {
-  const k = decodeURIComponent(location.hash.slice(1));
-  const trocar = () => { const m = porChave(k); if (m && m !== atual) selecionar(m); };
+  const k = noEndereco();
+  const esta = ++escolha;
+  const trocar = () => { const m = porChave(k); if (esta === escolha && m && m !== atual) selecionar(m); };
   !porChave(k) && doTrofeu(k) ? carregarTrofeu().then(trocar, () => {}) : trocar();
 });
 // Voltar da entrada do modo Draft: pelo gesto do celular (o modo ainda aberto) ou pelo
 // sairDoDraft. A entrada de antes do modo tem o endereço do mapa daquela hora; se o mapa
 // mudou com o modo aberto, o endereço volta a ser o do mapa na tela, e o hashchange que vem
-// depois não troca o mapa de volta.
+// depois não troca o mapa de volta. Link aberto com o modo ligado também chega aqui: o modo
+// fecha, e o hashchange abre o mapa do link.
 window.addEventListener('popstate', () => {
+  // Avançar até a entrada do modo já fechado: ela vira entrada comum, e reabrir o modo põe
+  // outra, com a marca na de baixo.
+  if (!saindoDoDraft && !draftAberto() && naEntradaDoDraft()) return history.replaceState(null, '');
   if (!saindoDoDraft && (!draftAberto() || naEntradaDoDraft())) return;
+  const voltou = saindoDoDraft || history.state?.antesDoDraft === true;
   saindoDoDraft = false;
-  const m = porChave(decodeURIComponent(location.hash.slice(1)));
-  if (m && m !== atual) history.replaceState(null, '', '#' + chave(atual));
+  const m = porChave(noEndereco());
+  if (voltou && m && m !== atual) history.replaceState(null, '', '#' + chave(atual));
   fecharDraft();
 });
 function abrirPrimeiro() {
-  selecionar(porChave(location.hash.slice(1)) ?? porChave(guardar.ler('mapa', null)) ?? primeiroDa(Object.keys(DADOS.partes)[0]), false);
+  selecionar(porChave(noEndereco()) ?? porChave(guardar.ler('mapa', null)) ?? primeiroDa(Object.keys(DADOS.partes)[0]), false);
   document.documentElement.classList.remove('carregando');
   // Quem recarregou a página no meio do draft volta para o modo, com a partida guardada.
   if (modoLembrado()) temDraft(atual) ? abrirDraft() : lembrarModo(false);
@@ -3757,16 +3798,22 @@ function primeiraRecargaPara(versao) {
 }
 document.getElementById('atualizarVersao').addEventListener('click', () => location.reload());
 document.getElementById('fecharVersao').addEventListener('click', () => { avisoVersao.hidden = true; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirVersao(true); });
-window.addEventListener('pageshow', (e) => { if (e.persisted) conferirVersao(true); });
+function voltouPraPagina() {
+  conferirTemporada();
+  conferirVersao(true);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) voltouPraPagina(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) voltouPraPagina(); });
 setInterval(() => { if (!document.hidden) conferirVersao(false); }, 10 * 60e3);
+// A temporada só lê o relógio, sem pedido: pode ser conferida mais vezes.
+setInterval(conferirTemporada, 60e3);
 // Ao abrir, antes dos mapas do Troféu: cobre também a aba que o celular descartou e
 // restaurou do cache com a página velha.
 conferirVersao(true);
 
 // Link ou mapa lembrado do Troféu espera os mapas dele. Se não vierem, abre no Ranqueado.
 // A liga guardada também vem antes do primeiro desenho.
-const hashInicial = location.hash.slice(1);
+const hashInicial = noEndereco();
 !porChave(hashInicial) && (doTrofeu(hashInicial) || doTrofeu(guardar.ler('mapa', null)))
   ? Promise.allSettled([carregarTrofeu(), carregarLigaGuardada()]).then(abrirPrimeiro)
   : guardar.ler('liga', TOPO) === TOPO ? abrirPrimeiro() : carregarLigaGuardada().then(abrirPrimeiro);
