@@ -82,7 +82,10 @@ export function confrontoLido(m, x, e) {
 // força, não só os da tier list: em mapa novo ela tem dois ou três nomes.
 //
 // motivo é o confronto que explica a nota, pro texto ao lado do nome: o maior a favor
-// ou, sem nenhum a favor, o pior contra. Usa o confrontoLido, que é o termo de confronto
+// ou, sem nenhum a favor, o pior contra. Quem ganha de um e perde 3 pontos ou mais para outro
+// leva os dois, em perde: a tela só dizia a vitória, e com três inimigos marcados isso escondia
+// a derrota em 7% das opções à vista (drafts sorteados, Ranqueado de 31/12/2026). A ordem não
+// muda com ela. Usa o confrontoLido, que é o termo de confronto
 // da nota dividido por dois quando há as duas linhas, então o sinal sempre bate com a
 // conta. Até 15/11 o motivo lia só a linha do brawler contra o inimigo, e a tela dizia
 // "contra Emz −5,3" no Mr. P em Double Swoosh, que pela conta ganha da Emz.
@@ -93,8 +96,11 @@ export function recomendar(m, fora, inimigos, quantos = 5) {
   const motivo = (nome) => {
     const lidos = inimigos.map((e) => [e, confrontoLido(m, nome, e)]).filter(([, v]) => v != null);
     const melhor = lidos.reduce((a, c) => (c[1] > (a?.[1] ?? 0) ? c : a), null);
-    if (melhor) return { tipo: 'ganha', contra: melhor[0], valor: melhor[1] };
     const pior = lidos.reduce((a, c) => (c[1] < (a?.[1] ?? 0) ? c : a), null);
+    if (melhor) {
+      const perde = pior && pior[1] <= -CORTE_COUNTER_LIVRE ? { perde: { contra: pior[0], valor: pior[1] } } : {};
+      return { tipo: 'ganha', contra: melhor[0], valor: melhor[1], ...perde };
+    }
     return pior ? { tipo: 'perde', contra: pior[0], valor: pior[1] } : { tipo: 'sem' };
   };
   return Object.keys(m.forca)

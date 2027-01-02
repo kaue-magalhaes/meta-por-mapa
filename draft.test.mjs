@@ -66,6 +66,26 @@ test('motivo ganha mostra o maior confronto positivo', () => {
   assert.deepEqual({ ...b.motivo, valor: Math.round(b.motivo.valor * 1e6) / 1e6 }, { tipo: 'ganha', contra: 'F', valor: 0.02 });
 });
 
+// X ganha 4 pontos de Brock e perde para Edgar o que o teste disser. Força zero em todos: o
+// confronto lido é o da tabela.
+const ganhaEPerde = (derrota) => ({
+  brawlers: [{ nome: 'X', uso: 0.1, sd: 0.01 }, { nome: 'Y', uso: 0.1, sd: 0.01 }],
+  forca: { X: 0.02, Y: 0.01, Brock: 0, Edgar: 0 },
+  tabela: { X: { Brock: 0.04, Edgar: -derrota } },
+});
+const INIMIGOS = ['Brock', 'Edgar'];
+
+test('motivo ganha leva junto a pior derrota de 3 pontos ou mais', () => {
+  const motivo = (derrota) => recomendar(ganhaEPerde(derrota), new Set(INIMIGOS), INIMIGOS).find((r) => r.nome === 'X').motivo;
+  assert.deepEqual(motivo(0.03), { tipo: 'ganha', contra: 'Brock', valor: 0.04, perde: { contra: 'Edgar', valor: -0.03 } });
+  assert.deepEqual(motivo(0.029), { tipo: 'ganha', contra: 'Brock', valor: 0.04 });
+});
+
+test('a derrota no motivo não muda a nota: ela segue a do pesoNoDraft', () => {
+  const m = ganhaEPerde(0.05);
+  for (const r of recomendar(m, new Set(INIMIGOS), INIMIGOS)) assert.equal(r.nota, pesoNoDraft(m)(r.nome, INIMIGOS));
+});
+
 test('motivo sem quando não há inimigo nem dado', () => {
   const semInimigo = recomendar(brinquedo, new Set(), [], Infinity);
   assert.ok(semInimigo.every((r) => r.motivo.tipo === 'sem'));

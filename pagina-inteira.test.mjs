@@ -156,6 +156,33 @@ test('o Draft abre, marca quem foi tocado, recomenda e guarda a partida', async 
   ficaDePe(p);
 });
 
+// Abre a página com a mudança que o teste faz no dados.js, antes de compactar.
+const comDados = (muda, opcoesDoNavegador) => {
+  const copia = structuredClone(principal);
+  muda(copia);
+  return abrir(opcoesDoNavegador, montarDadosJs(JSON.stringify(copia), 'v1', '2026-11-25T11:00:00Z'));
+};
+
+test('o Draft diz a derrota para um inimigo marcado junto da vitória', async () => {
+  // Shelly ganha de Colt o que o teste disser e perde 5 pontos para Bull. Sem força no mapa,
+  // o confronto lido é o da tabela.
+  const motivo = async (vitoria) => {
+    const p = await comDados((d) => {
+      for (const m of d.partes.ranqueado.mapas) {
+        m.forca = { ...Object.fromEntries(Object.keys(m.forca).map((n) => [n, 0])), Shelly: 0.3 };
+        m.nota = m.forca;
+        m.tabela = compactarTabela({ Shelly: { Colt: vitoria, Bull: -0.05 }, Colt: { Shelly: -vitoria - 0.3 }, Bull: { Shelly: 0.05 - 0.3 } });
+      }
+    });
+    await p.tocar('#ligarDraft');
+    await noDraft(p, 'eles', 'Colt', 'Bull');
+    return p.el('#draftResposta [data-opcao="Shelly"] .dm-opcao-motivo').textContent;
+  };
+  assert.match(await motivo(0.04), /^\d+º no mapa · ganha 4,0 pontos de Colt, perde 5,0 para Bull/);
+  // Vitória que arredonda para 0,0 não aparece, e a derrota não some com ela.
+  assert.match(await motivo(0.0004), /^\d+º no mapa · forte aqui, mesmo perdendo 5,0 pontos para Bull/);
+});
+
 // ---------- As ligas do Ranqueado ----------
 
 const TODAS_AS_LIGAS = ['bronze-prata', 'ouro', 'diamante', 'mitico', 'lendario'];

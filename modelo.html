@@ -3007,12 +3007,16 @@ const emLista = (nomes) => new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 // Até 27/10 o texto era "poucas partidas no mapa", que parecia o motivo da recomendação.
 // Depois vem o confronto que explica a nota, escrito a favor. Quem não tem posição e perde
 // fica só com a primeira parte: "forte aqui" ao lado de "pouco jogado aqui" se desmentia.
+// Quem ganha de um e perde feio para outro (motivo.perde, 3 pontos ou mais) mostra os dois.
 function motivoDaEscolha({ pos, motivo }) {
   const onde = pos ? `${pos}º no mapa` : 'pouco jogado aqui, vale a força no modo';
-  const pontos = motivo.tipo === 'sem' ? null : pontosDeConfronto(motivo.valor);
+  const ganha = motivo.tipo === 'ganha' && pontosDeConfronto(motivo.valor);
+  // A vitória que arredonda para 0,0 não aparece, e aí a derrota é o motivo inteiro.
+  const derrota = motivo.tipo === 'perde' ? motivo : motivo.perde;
+  const pontos = derrota && pontosDeConfronto(derrota.valor);
+  const contra = pontos && esc(nomePt(derrota.contra));
+  if (ganha) return `${onde} · ganha ${ganha} de ${esc(nomePt(motivo.contra))}${pontos ? `, perde ${pontos.split(' ')[0]} para ${contra}` : ''}`;
   if (!pontos) return onde;
-  const contra = esc(nomePt(motivo.contra));
-  if (motivo.tipo === 'ganha') return `${onde} · ganha ${pontos} de ${contra}`;
   return pos ? `${onde} · forte aqui, mesmo perdendo ${pontos} para ${contra}` : onde;
 }
 
