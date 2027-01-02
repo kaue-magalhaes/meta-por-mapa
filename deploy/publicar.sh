@@ -49,6 +49,8 @@ timeout 45m node atualizar.mjs
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp site/index.html site/dados.js site/dados-trofeu.js site/estado.json "$tmp/"
+# A imagem que aparece quando alguém cola o link no WhatsApp ou no Discord.
+cp compartilhamento.png "$tmp/"
 # As ligas do Ranqueado, um arquivo cada. Se a primeira coleta delas falhou, não há nenhum.
 for liga in site/dados-liga-*.js; do
   if [ -f "$liga" ]; then cp "$liga" "$tmp/"; fi

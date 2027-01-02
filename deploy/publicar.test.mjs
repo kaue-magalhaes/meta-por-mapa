@@ -19,6 +19,7 @@ function publicar(falhas = {}, extras = []) {
     for (const pasta of ['bin', 'deploy', 'site', 'tmp']) mkdirSync(join(raiz, pasta))
     for (const arquivo of ['index.html', 'dados.js', 'dados-trofeu.js', 'estado.json', ...extras]) writeFileSync(join(raiz, 'site', arquivo), '')
     copyFileSync(SCRIPT, join(raiz, 'deploy', 'publicar.sh'))
+    writeFileSync(join(raiz, 'compartilhamento.png'), '')
 
     const falso = (nome, corpo) => {
       writeFileSync(join(bin, nome), `#!/usr/bin/env bash
@@ -65,7 +66,7 @@ test('com rede, publica de primeira e sem esperar', () => {
 })
 
 test('publica os arquivos das ligas quando eles existem, e sai igual sem eles', () => {
-  const sempre = ['dados-trofeu.js', 'dados.js', 'estado.json', 'index.html']
+  const sempre = ['compartilhamento.png', 'dados-trofeu.js', 'dados.js', 'estado.json', 'index.html']
   const ligas = ['dados-liga-bronze-prata.js', 'dados-liga-ouro.js']
   const com = publicar({}, ligas)
   assert.equal(com.status, 0)
@@ -73,6 +74,23 @@ test('publica os arquivos das ligas quando eles existem, e sai igual sem eles', 
   const sem = publicar()
   assert.equal(sem.status, 0)
   assert.deepEqual(sem.publicados.sort(), sempre)
+})
+
+// O WhatsApp e o Discord buscam a imagem pelo endereço completo: nome trocado num lado só
+// deixa o link sem imagem, sem erro em lugar nenhum.
+test('a imagem de compartilhamento do modelo.html é a que o publicar.sh copia, no tamanho declarado', () => {
+  const pagina = readFileSync(join(import.meta.dirname, '..', 'modelo.html'), 'utf8')
+  const meta = (nome) => pagina.match(new RegExp(`<meta property="${nome}" content="([^"]*)">`))?.[1]
+  const site = 'https://kaue-magalhaes.github.io/meta-por-mapa/'
+  assert.equal(meta('og:url'), site)
+  assert.ok(pagina.includes(`<link rel="canonical" href="${site}">`))
+  const nome = meta('og:image').slice(site.length)
+  assert.equal(meta('og:image'), site + nome)
+  assert.ok(publicar().publicados.includes(nome))
+  // Largura e altura ficam nos bytes 16 a 23 de todo PNG.
+  const png = readFileSync(join(import.meta.dirname, '..', nome))
+  assert.equal(String(png.readUInt32BE(16)), meta('og:image:width'))
+  assert.equal(String(png.readUInt32BE(20)), meta('og:image:height'))
 })
 
 test('PC que acabou de acordar: só gera depois que a rede volta', () => {

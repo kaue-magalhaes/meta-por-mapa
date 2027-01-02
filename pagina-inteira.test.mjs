@@ -72,7 +72,10 @@ async function abrir(opcoesDoNavegador = {}, dadosJs = DADOS_JS) {
   });
   const { document } = janela;
   vm.createContext(janela);
-  for (const s of document.querySelectorAll('script')) vm.runInContext(s.src ? dadosJs : s.textContent, janela, { filename: s.src || 'modelo.html (script)' });
+  // Script de outro site (o contador de visitas) não roda: a página tem de abrir sem ele, como
+  // abre para quem usa bloqueador.
+  const daPagina = [...document.querySelectorAll('script')].filter((s) => !/^https?:/.test(s.src));
+  for (const s of daPagina) vm.runInContext(s.src ? dadosJs : s.textContent, janela, { filename: s.src || 'modelo.html (script)' });
   // O dados-trofeu.js e o de cada liga chegam quando a página os pede.
   const chega = async () => {
     await respira();
