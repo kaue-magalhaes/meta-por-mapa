@@ -200,6 +200,45 @@ test('"Se o inimigo pegar" só mostra quem é S ou A, e diz quando ninguém é',
   }
 });
 
+// Os S e A dos dados inventados, nos dois mapas do Ranqueado: a página diz quem são.
+const fortesDoRanqueado = async () => {
+  const p = await abrir({ guardado: { meus: '["Colt"]' } });
+  return p.document.querySelectorAll('[data-lista="faltam-aqui"] [data-brawler]').map((e) => e.dataset.brawler);
+};
+const maximizar = async (guardado) => {
+  const p = await abrir({ guardado });
+  ficaDePe(p);
+  return p.el('[data-estudo="maximizar"]');
+};
+
+test('"Vale maximizar" mostra os mapas descobertos, e quem só marcou a lista na mão conta pelo máximo', async () => {
+  const fortes = await fortesDoRanqueado();
+  assert.ok(fortes.length >= 3, `só ${fortes.length} fortes nos dados inventados`);
+  const bloco = await maximizar({ meus: JSON.stringify([fortes[0]]) });
+  assert.match(bloco.textContent, /2 mapas do Ranqueado em que você tem menos de duas opções fortes/);
+  const cobrem = bloco.querySelectorAll('[data-lista="vale"] [data-brawler]');
+  assert.ok(cobrem.length && cobrem.every((e) => e.dataset.brawler !== fortes[0]));
+  assert.match(cobrem[0].textContent, /cobre este e mais 1.*2 mapas/);
+  assert.match(bloco.textContent, new RegExp(`Mina Rochosasó ${fortes[0]}`));
+});
+
+test('"Vale maximizar" sem mapa descoberto mostra a lista antiga, e "Sei jogar" decide o que é opção', async () => {
+  const fortes = await fortesDoRanqueado();
+  const meus = JSON.stringify(fortes.slice(0, 2));
+  assert.match((await maximizar({ meus })).textContent, /duas opções fortes ou mais em todos os mapas do Ranqueado.*S ou A, inclusive aqui/);
+  // Com um "Sei jogar" marcado, o outro deixa de contar.
+  assert.match((await maximizar({ meus, 'sei:': JSON.stringify({ [fortes[0]]: true }) })).textContent, /2 mapas do Ranqueado em que você tem menos de duas/);
+});
+
+test('marcar "Sei jogar" na folha atualiza o "Vale maximizar"', async () => {
+  const fortes = await fortesDoRanqueado();
+  const p = await abrir({ guardado: { meus: JSON.stringify(fortes.slice(0, 2)) } });
+  await p.tocar(`main [data-brawler="${fortes[0]}"]`);
+  p.el('#sei').checked = true;
+  p.el('#sei').avisa('change');
+  assert.match(p.el('[data-estudo="maximizar"]').textContent, /2 mapas do Ranqueado em que você tem menos de duas/);
+});
+
 // ---------- As ligas do Ranqueado ----------
 
 const TODAS_AS_LIGAS = ['bronze-prata', 'ouro', 'diamante', 'mitico', 'lendario'];

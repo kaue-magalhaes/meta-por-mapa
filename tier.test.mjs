@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freioDeUso } from './calculo.mjs';
 import fixture from './tier.fixture.json' with { type: 'json' };
-import { tierDe, forte, respostasFortes, incerto, escondido, popular, nicho, selosDe, avisoDaLista, TEXTO_INCERTO, TEXTO_ESCONDIDO, TEXTO_POPULAR, TEXTO_NICHO, TEXTO_TIER } from './tier.mjs';
+import { tierDe, forte, respostasFortes, mapasDescobertos, incerto, escondido, popular, nicho, selosDe, avisoDaLista, TEXTO_INCERTO, TEXTO_ESCONDIDO, TEXTO_POPULAR, TEXTO_NICHO, TEXTO_TIER } from './tier.mjs';
 
 // Mapa inventado: média 0,5, então a nota de cada brawler na tier list é adj − 0,5.
 const mapa = (parte, brawlers) => ({ parte, media: 0.5, brawlers });
@@ -43,6 +43,36 @@ test('respostasFortes: o confronto precisa passar de 1 ponto, e o empate fica co
   const m = contraColt({ Bo: -0.01, Raro: -0.02, Comum: -0.02, Emz: 0.05 }, [b('Bo', 0.03, 0.1), b('Raro', 0.03, 0.001), b('Comum', 0.03, 0.1), b('Emz', 0.03, 0.1)]);
   assert.deepEqual(respostasFortes(m, 'Colt'), [['Comum', -0.02], ['Raro', -0.02]]);
   assert.deepEqual(respostasFortes(m, 'Piper'), []);
+});
+
+// Mapa em que os nomes dados são A e o Fraco é B.
+const comFortes = (...nomes) => mapa('ranqueado', [...nomes.map((n) => b(n, 0.03, 0.1)), b('Fraco', 0, 0.1)]);
+const em = (...nomes) => (nome) => nomes.includes(nome);
+
+test('mapasDescobertos: menos de duas opções fortes, e quem falta cobre', () => {
+  const [um, dois, nenhum] = [comFortes('Colt', 'Bo'), comFortes('Colt', 'Emz', 'Bea'), comFortes('Bo', 'Bea')];
+  const minhas = em('Colt', 'Emz', 'Fraco');
+  const r = mapasDescobertos([um, dois, nenhum], minhas, minhas);
+  assert.deepEqual(r.descobertos, [{ mapa: um, opcoes: ['Colt'], treinar: [] }, { mapa: nenhum, opcoes: [], treinar: [] }]);
+  assert.deepEqual(r.cobrem, [{ nome: 'Bo', mapas: [um, nenhum] }, { nome: 'Bea', mapas: [nenhum] }]);
+});
+
+test('mapasDescobertos: no empate vem antes quem é forte em mais mapas do Ranqueado', () => {
+  const [buraco, coberto] = [comFortes('Bo', 'Bea'), comFortes('Colt', 'Emz', 'Bea')];
+  const minhas = em('Colt', 'Emz');
+  assert.deepEqual(mapasDescobertos([buraco, coberto], minhas, minhas).cobrem.map((c) => c.nome), ['Bea', 'Bo']);
+});
+
+test('mapasDescobertos: quem já está no máximo não cobre, vira sugestão de treino quando não falta ninguém', () => {
+  const [soTreino, comFalta] = [comFortes('Colt', 'Bo', 'Emz', 'Bea', 'Gus'), comFortes('Bo', 'Ash')];
+  const r = mapasDescobertos([soTreino, comFalta], em('Colt'), em('Colt', 'Bo', 'Emz', 'Bea', 'Gus'));
+  assert.deepEqual(r.descobertos.map((d) => d.treinar), [['Bo', 'Emz', 'Bea'], []]);
+  assert.deepEqual(r.cobrem.map((c) => c.nome), ['Ash']);
+});
+
+test('mapasDescobertos: com duas opções em todo mapa, as duas listas saem vazias', () => {
+  const todas = em('Colt', 'Emz');
+  assert.deepEqual(mapasDescobertos([comFortes('Colt', 'Emz', 'Bo')], todas, todas), { descobertos: [], cobrem: [] });
 });
 
 test('incerto: só um S com margem larga, e só com margem medida', () => {

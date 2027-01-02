@@ -2747,7 +2747,8 @@ const ASSUNTOS = [
   { chave: 'perfil', titulo: 'Seu perfil', texto: () => [
     DADOS.worker && 'Toque em "Seu perfil", na barra, e digite sua tag (ela fica no seu perfil do jogo, embaixo do nome). A página marca quem você tem no máximo: nível 11 com gadget, star power e hipercarga. A página lembra a tag neste navegador e atualiza o perfil a cada visita.',
     `Se marcar ou desmarcar algum brawler na mão, em "Tenho no máximo" na folha do brawler, o ajuste fica guardado.${DADOS.worker ? ' Para marcar tudo na mão, deixe o campo vazio e aperte Buscar, ou use "Tirar a tag".' : ''}`,
-    'Com essa lista, o Pegue mostra só quem você tem no máximo, o Draft apaga quem você não tem e "Vale maximizar" mostra quem ainda falta: quem está no tier S ou A em mais mapas do Ranqueado e os fortes deste mapa. "Sei jogar", na folha do brawler, marca os seus fortes, que o Draft põe na frente.',
+    'Com essa lista, o Pegue mostra só quem você tem no máximo, o Draft apaga quem você não tem e "Vale maximizar" mostra onde gastar. "Sei jogar", na folha do brawler, marca os seus fortes, que o Draft põe na frente.',
+    '"Vale maximizar" mostra os mapas do Ranqueado em que você tem menos de duas opções fortes e quem cobre mais deles. Opção forte é quem está no S ou A do mapa, você tem no máximo e sabe jogar: "Sei jogar" marcado ou, sem marcação, recorde de troféus entre os seus mais altos. Sem recorde nem marcação, basta ter no máximo. Se nenhum mapa está descoberto, a lista é de quem falta e está no S ou A em mais mapas. Embaixo, os fortes deste mapa que faltam.',
   ].filter(Boolean) },
   { chave: 'outros', titulo: 'Por que outros sites ordenam diferente', texto: () => [
     `Os sites grandes de LoL e de Marvel Rivals misturam vitória com uso, uns com mais peso no uso, outros com menos. Desde 23/11 esta página também mistura, com peso pequeno: a vitória continua mandando, mas brawler com menos de ${pct(USO_FREIO)} de uso precisa ganhar bem mais para chegar ao S. Até então a ordem era só pela vitória, e o S tinha brawlers que quase ninguém joga e que nenhum profissional escolhe. Site que dá mais peso ao uso põe brawler muito escolhido no topo mesmo ganhando pouco.`,
@@ -3506,43 +3507,74 @@ function blocoPouca(m) {
   return blocoEstudo('pouca', 'Pouca amostra', ajudaPouca, sub, `<ul class="estudo-lista">${linhas.join('')}</ul>`);
 }
 
+// Quantos brawlers a lista de "Vale maximizar" mostra.
+const MAXIMIZAR_A_VISTA = 8;
+const numeroDeMapas = (n) => `${n}<small> ${n === 1 ? 'mapa' : 'mapas'}</small>`;
+// Os nomes dos mapas ficam a um toque: abertos, viravam uma parede de texto.
+const detalheDosMapas = (titulo, linhas) => `<details class="mais" id="valeMapas"><summary><span>${titulo}</span>${SETA}</summary>
+      <dl class="vale-mapas">${linhas.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join('')}</dl></details>`;
+
+// Os mapas em que a pessoa tem menos de duas opções fortes e quem cobre mais deles. Sem recorde
+// nem "Sei jogar", a página não sabe quem ela joga bem, e vale quem ela tem no máximo.
+function valeDescobertos(m, { descobertos, cobrem }) {
+  const sub = `${descobertos.length} ${descobertos.length === 1 ? 'mapa' : 'mapas'} do Ranqueado em que você tem menos de duas opções fortes`;
+  const quaisCobre = (mapas) => {
+    const outros = mapas.length - 1;
+    if (mapas.includes(m)) return outros ? `cobre este e mais ${outros}` : 'cobre este';
+    return outros ? 'cobre outros mapas' : 'cobre outro mapa';
+  };
+  const linhas = cobrem.slice(0, MAXIMIZAR_A_VISTA).map(({ nome, mapas }) => linhaEstudo(nome, quaisCobre(mapas), numeroDeMapas(mapas.length)));
+  const quais = detalheDosMapas('Quais mapas', descobertos.map(({ mapa, opcoes, treinar }) => [esc(mapaPt(mapa)),
+    (opcoes.length ? `só ${emLista(opcoes)}` : 'nenhuma opção sua')
+    + (treinar.length ? `. Treine ${treinar.length > 1 ? `um destes: ${emLista(treinar)}` : emLista(treinar)}` : '')]));
+  return { sub, corpo: (linhas.length ? `<ul class="estudo-lista">${linhas.join('')}</ul>` : estudoVazio('Você já tem no máximo todos os fortes desses mapas.')) + quais };
+}
+
+// Sem mapa descoberto, onde gastar: quem falta e está no S ou A em mais mapas do Ranqueado.
+function valeFortes(m, mapas) {
+  const conta = {};
+  for (const mapa of mapas) {
+    for (const b of mapa.brawlers) if (!tenho(b.nome) && forte(b, mapa)) (conta[b.nome] ??= []).push(mapa);
+  }
+  const top = Object.entries(conta).sort((a, b) => b[1].length - a[1].length).slice(0, MAXIMIZAR_A_VISTA);
+  const coberto = 'Você tem duas opções fortes ou mais em todos os mapas do Ranqueado.';
+  if (!top.length) return { sub: coberto, corpo: estudoVazio('Você já tem no máximo todos os fortes do Ranqueado.') };
+  const linhas = top.map(([nome, deles]) => linhaEstudo(nome, deles.includes(m) ? 'S ou A, inclusive aqui' : 'S ou A em outros mapas', numeroDeMapas(deles.length)));
+  return {
+    sub: `${coberto} Aqui, quem você ainda não tem no máximo, por quantos mapas ele está no tier S ou A.`,
+    corpo: `<ul class="estudo-lista">${linhas.join('')}</ul>${detalheDosMapas('Em quais mapas', top.map(([nome, deles]) => [esc(nomePt(nome)), deles.map((x) => esc(mapaPt(x))).join(', ')]))}`,
+  };
+}
+
 // Vale maximizar: onde gastar recurso. Sem lista de quem a pessoa tem no máximo, fica trancado
-// com "Pôr minha tag". Com lista: os que ela não tem no máximo e estão no S ou A em mais mapas do
-// Ranqueado (a pergunta é o draft, então só no Ranqueado), e os fortes deste mapa que faltam
-// na conta, que até a Task 4 moravam em "Pra escolher agora".
+// com "Pôr minha tag". Com lista: os mapas descobertos do Ranqueado, da liga na tela (a pergunta
+// é o draft, então só no Ranqueado), e os fortes deste mapa que faltam na conta. Quem não tem
+// mapa descoberto vê a lista antiga, dos que são fortes em mais mapas (Kauê, 01/01/2027).
 function blocoMaximizar(m) {
   const ranqueado = m.parte === 'ranqueado' && DADOS.partes.ranqueado;
   const ajudaPerfil = ajuda('perfil', 'Como o perfil funciona');
   if (!temLista()) {
     const texto = DADOS.worker
       ? (ranqueado
-        ? 'Com a sua tag, aqui aparecem os brawlers que você ainda não tem no máximo e que são fortes em mais mapas do Ranqueado. Também os fortes deste mapa que faltam na sua conta.'
+        ? 'Com a sua tag, aqui aparecem os mapas do Ranqueado em que você tem menos de duas opções fortes e quem cobre mais deles. Também os fortes deste mapa que faltam na sua conta.'
         : 'Com a sua tag, aqui aparecem os fortes deste mapa que você ainda não tem no máximo.')
       : 'Marque "Tenho no máximo" na folha de cada brawler e aqui aparecem os fortes que faltam na sua conta.';
     return blocoEstudo('maximizar', 'Vale maximizar', ajudaPerfil, '', `<div class="trancado"><p>${texto}</p>${DADOS.worker
       ? '<button class="botao-sec" type="button" data-folha="folhaPerfil" aria-haspopup="dialog">Pôr minha tag</button>' : ''}</div>`);
   }
+  let sub = '';
   let vale = '';
   if (ranqueado) {
-    const conta = {};
-    for (const mapa of ranqueado.mapas) {
-      for (const b of mapa.brawlers) if (!tenho(b.nome) && forte(b, mapa)) (conta[b.nome] ??= []).push(mapa);
-    }
-    const top = Object.entries(conta).sort((a, b) => b[1].length - a[1].length).slice(0, 8);
-    const linhas = top.map(([nome, mapas]) => linhaEstudo(nome, mapas.includes(m) ? 'S ou A, inclusive aqui' : 'S ou A em outros mapas',
-      `${mapas.length}<small> ${mapas.length === 1 ? 'mapa' : 'mapas'}</small>`));
-    // Os nomes dos mapas de cada um ficam a um toque: abertos, viravam uma parede de texto.
-    const quais = `<details class="mais" id="valeMapas"><summary><span>Em quais mapas</span>${SETA}</summary>
-      <dl class="vale-mapas">${top.map(([nome, mapas]) => `<div><dt>${esc(nomePt(nome))}</dt><dd>${mapas.map((x) => esc(mapaPt(x))).join(', ')}</dd></div>`).join('')}</dl></details>`;
-    vale = `<div data-lista="vale">${linhas.length
-      ? `<ul class="estudo-lista">${linhas.join('')}</ul>${quais}`
-      : estudoVazio('Você já tem no máximo todos os fortes do Ranqueado.')}</div>`;
+    const ehOpcao = (nome) => tenho(nome) && (!temForte() || seuForte(nome));
+    const mapas = mapasDescobertos(ranqueado.mapas, ehOpcao, tenho);
+    const parte = mapas.descobertos.length ? valeDescobertos(m, mapas) : valeFortes(m, ranqueado.mapas);
+    sub = parte.sub;
+    vale = `<div data-lista="vale">${parte.corpo}</div>`;
   }
   const faltam = m.brawlers.filter((b) => !tenho(b.nome) && forte(b, m)).slice(0, 4);
   const aqui = `<div data-lista="faltam-aqui"><h4 class="mini-rot">Fortes aqui que você não tem no máximo</h4>${faltam.length
     ? `<ul class="rostos-mini">${faltam.map((b) => `<li><button class="rosto-mini" type="button" data-brawler="${esc(b.nome)}">${retrato(b.nome, 52)}<span>${esc(nomePt(b.nome))}</span></button></li>`).join('')}</ul>`
     : estudoVazio('Você tem no máximo todos os fortes deste mapa.')}</div>`;
-  const sub = ranqueado ? 'quem você ainda não tem no máximo, por quantos mapas do Ranqueado ele está no tier S ou A' : '';
   return blocoEstudo('maximizar', 'Vale maximizar', ajudaPerfil, sub, vale + aqui);
 }
 
@@ -3695,6 +3727,7 @@ document.addEventListener('change', (e) => {
     sei[brawlerAberto] = e.target.checked;
     guardar.gravar('sei:' + (perfil?.tag ?? ''), sei);
     desenharFicha(atual);
+    desenharEstudo(atual);
     desenharDraft(atual);
   }
   if (e.target.id === 'soMeus') {

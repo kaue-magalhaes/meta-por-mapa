@@ -31,6 +31,31 @@ export function tierDe(delta) {
 
 export const forte = (b, m) => b.adj - m.media >= FAIXAS.A;
 
+// Os mapas em que a pessoa tem menos de duas opções fortes, e quem falta a ela e cobre mais
+// deles. ehOpcao e temNoMaximo recebem o nome do brawler e vêm da página, que sabe do perfil.
+// Opção é quem a pessoa tem no máximo e sabe jogar (Kauê, 01/01/2027): só pelo máximo, metade
+// das contas sorteadas com 35 brawlers não tinha mapa descoberto nenhum (Ranqueado de
+// 31/12/2026). As duas opções por mapa também são decisão dele, sem teste com partidas.
+// treinar: no mapa em que não falta ninguém a maximizar, os fortes que ela tem e não joga.
+export const OPCOES_POR_MAPA = 2;
+export function mapasDescobertos(mapas, ehOpcao, temNoMaximo) {
+  const descobertos = [];
+  const cobre = new Map();
+  const total = new Map();
+  for (const mapa of mapas) {
+    const fortes = mapa.brawlers.filter((b) => forte(b, mapa)).map((b) => b.nome);
+    for (const nome of fortes) total.set(nome, (total.get(nome) ?? 0) + 1);
+    const opcoes = fortes.filter(ehOpcao);
+    if (opcoes.length >= OPCOES_POR_MAPA) continue;
+    const faltam = fortes.filter((nome) => !temNoMaximo(nome));
+    for (const nome of faltam) cobre.set(nome, [...(cobre.get(nome) ?? []), mapa]);
+    descobertos.push({ mapa, opcoes, treinar: faltam.length ? [] : fortes.filter((nome) => !ehOpcao(nome)).slice(0, 3) });
+  }
+  const cobrem = [...cobre].map(([nome, deles]) => ({ nome, mapas: deles }))
+    .sort((a, b) => b.mapas.length - a.mapas.length || total.get(b.nome) - total.get(a.nome));
+  return { descobertos, cobrem };
+}
+
 // O confronto que já conta como counter: mais de 1 ponto de vitória. Vale para as listas "Bom
 // contra" e "Perde para" (lados, no calculo.mjs) e para as respostas abaixo.
 export const CORTE_COUNTER = 0.01;
