@@ -39,12 +39,29 @@ function tagDoCaminho(url) {
   }
 }
 
+// De quem é o pedido, para o limitador. Uma casa com IPv6 costuma receber uma rede /64
+// inteira e pode trocar de endereço à vontade dentro dela: conta a rede, não o endereço.
+function deQuem(ip) {
+  if (!ip) return 'sem-ip';
+  if (!ip.includes(':')) return ip;
+  const [antes, depois] = ip.toLowerCase().split('::');
+  const grupos = antes ? antes.split(':') : [];
+  if (depois !== undefined) {
+    const fim = depois ? depois.split(':') : [];
+    grupos.push(...Array(Math.max(0, 8 - grupos.length - fim.length)).fill('0'), ...fim);
+  }
+  return `${grupos.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
+
 /**
+ * `limite` conta por visitante. `limiteGeral` conta todos juntos, para muitos endereços
+ * somados não gastarem a cota da chave. Os números moram no wrangler.jsonc.
  * @param {Request} pedido
- * @param {{ chave: string, buscar: typeof fetch, limite?: { limit(o: { key: string }): Promise<{ success: boolean }> }, log?: (linha: string) => void }} deps
+ * @param {{ chave: string, buscar: typeof fetch, limite?: Limitador, limiteGeral?: Limitador, log?: (linha: string) => void }} deps
+ * @typedef {{ limit(o: { key: string }): Promise<{ success: boolean }> }} Limitador
  * @returns {Promise<Response>}
  */
-export async function responder(pedido, { chave, buscar, limite, log = console.log }) {
+export async function responder(pedido, { chave, buscar, limite, limiteGeral, log = console.log }) {
   if (pedido.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
@@ -54,15 +71,24 @@ export async function responder(pedido, { chave, buscar, limite, log = console.l
   if (pedido.method !== 'GET') return new Response(null, { status: 405, headers: { allow: 'GET, OPTIONS', ...CORS } });
 
   const tag = tagDoCaminho(pedido.url);
-  if (!tag) return json(400, { erro: 'tag-invalida' });
+  // O site nunca manda query string, e o cache guarda uma resposta para cada uma: com ?x=1,
+  // ?x=2, a mesma tag chegaria à API de novo a cada pedido.
+  if (!tag || new URL(pedido.url).search) return json(400, { erro: 'tag-invalida' });
 
-  if (limite) {
+  const passa = async (limitador, key) => {
+    if (!limitador) return true;
     try {
-      const { success } = await limite.limit({ key: pedido.headers.get('cf-connecting-ip') ?? 'sem-ip' });
-      if (!success) return json(429, { erro: 'ocupado' });
+      return (await limitador.limit({ key })).success;
     } catch (e) {
       log(`perfil ${tag}: limitador falhou (${e.name}), seguindo sem limite`);
+      return true;
     }
+  };
+  if (!(await passa(limite, deQuem(pedido.headers.get('cf-connecting-ip'))))) return json(429, { erro: 'ocupado' });
+  // Só depois do limite de cada um: quem já estourou o seu não gasta o de todos.
+  if (!(await passa(limiteGeral, 'todos'))) {
+    log(`ATENÇÃO perfil ${tag}: limite geral estourado, pedido recusado sem chamar a API`);
+    return json(429, { erro: 'ocupado' });
   }
 
   const inicio = Date.now();

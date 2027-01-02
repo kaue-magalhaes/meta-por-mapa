@@ -140,3 +140,58 @@ test('limitador que falha não derruba o pedido: segue sem limite e avisa no log
   assert.equal(chamadas.length, 1);
   assert.ok(linhas.some((l) => l.includes('limitador falhou')));
 });
+
+// A cota da chave (01/01/2027): a brecha achada na revisão de 27/11/2026.
+const contaChaves = (success = true) => {
+  const chaves = [];
+  return { chaves, limit: async ({ key }) => (chaves.push(key), { success }) };
+};
+const deIp = (ip) => pedido('/perfil/2PU0YL92J', { headers: { 'cf-connecting-ip': ip } });
+
+test('endereço com query string volta 400 sem chamar a API: ?x=1 não escapa do cache', async () => {
+  const { buscar, chamadas } = falsa(resposta(200, PERFIL));
+  const limite = contaChaves();
+  const r = await responder(pedido('/perfil/2PU0YL92J?x=1'), { chave: CHAVE, buscar, limite, log: () => {} });
+  assert.equal(r.status, 400);
+  assert.deepEqual(await r.json(), { erro: 'tag-invalida' });
+  assert.equal(chamadas.length, 0);
+  assert.equal(limite.chaves.length, 0);
+});
+
+test('IPv6 conta pela rede /64, e cada rede tem a sua conta', async () => {
+  const casos = [
+    ['2001:db8:1:2:aaaa:bbbb:cccc:dddd', '2001:db8:1:2::/64'],
+    ['2001:db8:1:2::1', '2001:db8:1:2::/64'],
+    ['2001:0DB8:0001:0002::9', '2001:db8:1:2::/64'],
+    ['2001:db8:1:3::1', '2001:db8:1:3::/64'],
+    ['2001:db8::1', '2001:db8:0:0::/64'],
+    ['::1', '0:0:0:0::/64'],
+    ['203.0.113.7', '203.0.113.7'],
+  ];
+  for (const [ip, esperada] of casos) {
+    const { buscar } = falsa(resposta(200, PERFIL));
+    const limite = contaChaves();
+    await responder(deIp(ip), { chave: CHAVE, buscar, limite, log: () => {} });
+    assert.deepEqual(limite.chaves, [esperada], ip);
+  }
+});
+
+test('limite geral estourado volta 429 sem chamar a API e avisa no log', async () => {
+  const linhas = [];
+  const { buscar, chamadas } = falsa(resposta(200, PERFIL));
+  const limiteGeral = contaChaves(false);
+  const r = await responder(deIp('203.0.113.7'), { chave: CHAVE, buscar, limite: contaChaves(), limiteGeral, log: (l) => linhas.push(l) });
+  assert.equal(r.status, 429);
+  assert.deepEqual(await r.json(), { erro: 'ocupado' });
+  assert.deepEqual(limiteGeral.chaves, ['todos']);
+  assert.equal(chamadas.length, 0);
+  assert.ok(linhas.some((l) => l.includes('limite geral')));
+});
+
+test('quem estourou o próprio limite não gasta o limite geral', async () => {
+  const limiteGeral = contaChaves();
+  const { buscar } = falsa(resposta(200, PERFIL));
+  const r = await responder(deIp('203.0.113.7'), { chave: CHAVE, buscar, limite: contaChaves(false), limiteGeral, log: () => {} });
+  assert.equal(r.status, 429);
+  assert.equal(limiteGeral.chaves.length, 0);
+});
