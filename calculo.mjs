@@ -1,5 +1,5 @@
 // Contas puras do atualizar.mjs. Ficam separadas pra dar pra testar sem rede.
-import { USO_FREIO, PESO_USO } from './tier.mjs';
+import { USO_FREIO, PESO_USO, CORTE_COUNTER } from './tier.mjs';
 
 // Peso da média do mapa na taxa ajustada das duplas, em partidas. Dupla com poucas
 // partidas fica perto da média; com muitas, fica perto da taxa real dela.
@@ -315,8 +315,8 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 function lados(efeitos, quantos) {
   const lista = efeitos.map(([inimigo, e]) => [inimigo, r3(e)]).sort((a, b) => b[1] - a[1]);
   return {
-    bom: lista.filter((c) => c[1] > 0.01).slice(0, quantos),
-    ruim: lista.filter((c) => c[1] < -0.01).slice(-quantos).reverse(),
+    bom: lista.filter((c) => c[1] > CORTE_COUNTER).slice(0, quantos),
+    ruim: lista.filter((c) => c[1] < -CORTE_COUNTER).slice(-quantos).reverse(),
   };
 }
 

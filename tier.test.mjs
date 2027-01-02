@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freioDeUso } from './calculo.mjs';
 import fixture from './tier.fixture.json' with { type: 'json' };
-import { tierDe, forte, incerto, escondido, popular, nicho, selosDe, avisoDaLista, TEXTO_INCERTO, TEXTO_ESCONDIDO, TEXTO_POPULAR, TEXTO_NICHO, TEXTO_TIER } from './tier.mjs';
+import { tierDe, forte, respostasFortes, incerto, escondido, popular, nicho, selosDe, avisoDaLista, TEXTO_INCERTO, TEXTO_ESCONDIDO, TEXTO_POPULAR, TEXTO_NICHO, TEXTO_TIER } from './tier.mjs';
 
 // Mapa inventado: média 0,5, então a nota de cada brawler na tier list é adj − 0,5.
 const mapa = (parte, brawlers) => ({ parte, media: 0.5, brawlers });
@@ -21,6 +21,28 @@ test('forte: a partir do corte do A', () => {
   const m = mapa('ranqueado', []);
   assert.equal(forte(b('X', 0.02, 0.1), m), true);
   assert.equal(forte(b('X', 0.0199, 0.1), m), false);
+});
+
+// Colt perde de todos abaixo. Média 0,5: nota 0,02 é A, 0,019 é B.
+const contraColt = (linha, brawlers) => ({ ...mapa('ranqueado', brawlers), tabela: { Colt: linha } });
+
+test('respostasFortes: só S ou A, do maior confronto para o menor', () => {
+  const m = contraColt({ Bea: -0.15, Edgar: -0.03, Shelly: -0.08, Bo: -0.05, Emz: -0.04, Ruby: -0.2 },
+    [b('Bea', 0.019, 0.1), b('Edgar', 0.05, 0.1), b('Shelly', 0.02, 0.1), b('Bo', 0.03, 0.1), b('Emz', 0.03, 0.1)]);
+  // A Ruby não está na lista do mapa: sem tier, não entra.
+  assert.deepEqual(respostasFortes(m, 'Colt'), [['Shelly', -0.08], ['Bo', -0.05], ['Emz', -0.04]]);
+});
+
+test('respostasFortes: acha os fortes depois de cinco nomes que não são', () => {
+  const fracos = ['F1', 'F2', 'F3', 'F4', 'F5'];
+  const m = contraColt({ ...Object.fromEntries(fracos.map((n) => [n, -0.1])), Bo: -0.02 }, [...fracos.map((n) => b(n, 0, 0.1)), b('Bo', 0.03, 0.1)]);
+  assert.deepEqual(respostasFortes(m, 'Colt'), [['Bo', -0.02]]);
+});
+
+test('respostasFortes: o confronto precisa passar de 1 ponto, e o empate fica com o mais usado', () => {
+  const m = contraColt({ Bo: -0.01, Raro: -0.02, Comum: -0.02, Emz: 0.05 }, [b('Bo', 0.03, 0.1), b('Raro', 0.03, 0.001), b('Comum', 0.03, 0.1), b('Emz', 0.03, 0.1)]);
+  assert.deepEqual(respostasFortes(m, 'Colt'), [['Comum', -0.02], ['Raro', -0.02]]);
+  assert.deepEqual(respostasFortes(m, 'Piper'), []);
 });
 
 test('incerto: só um S com margem larga, e só com margem medida', () => {

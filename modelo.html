@@ -2656,7 +2656,7 @@ const AJUDA = {
     ].filter(Boolean);
   } },
   inimigo: { topico: 'counters', texto: () => [
-    'Os 5 mais escolhidos neste mapa, os inimigos mais prováveis, e os 3 que mais ganham de cada um no confronto direto. O número é o efeito do confronto, não só a força de quem responde.'] },
+    'Os 5 mais escolhidos neste mapa, os inimigos mais prováveis, e os 3 que mais ganham de cada um no confronto direto, só entre quem é S ou A no mapa. O número é o efeito do confronto, não só a força de quem responde.'] },
   lista: { topico: 'lista', texto: () => [
     'A ordem é a da vitória ajustada: ela parte da força no modo inteiro e vira a do mapa conforme o brawler junta partidas, e brawler pouco escolhido no mapa tem a vantagem encolhida. Os tiers são faixas de pontos acima ou abaixo da média do mapa, e o "!" avisa que o número merece cuidado.'] },
   duplas: { topico: 'duplas', texto: () => [atual.parte === 'ranqueado'
@@ -2719,6 +2719,7 @@ const ASSUNTOS = [
   ] },
   { chave: 'counters', titulo: 'Counters', texto: () => [
     '"Se o inimigo pegar", na ficha, e "Perde para", na folha do brawler, listam quem mais ganha dele neste mapa: se o inimigo escolheu esse brawler, são boas respostas. "Bom contra" é o contrário, de quem ele mais ganha.',
+    '"Se o inimigo pegar" mostra só quem é S ou A no mapa. "Perde para" mostra todos, até os que quase ninguém usa.',
     'A conta compara com a taxa normal dele, então mostra o efeito do confronto e não só a força do brawler. No Ranqueado, confronto com poucas partidas aqui puxa pro mesmo confronto nos outros mapas do modo. No Troféu, os counters são do modo inteiro, porque a maioria dos mapas tem poucas partidas. No Showdown não há counters: os inimigos são a sala inteira.',
   ] },
   { chave: 'duplas', titulo: 'Duplas', texto: () => [
@@ -2943,25 +2944,25 @@ function blocoPegue(m, { fora = new Set(), compacto = false, noDraft = false } =
   </div>`;
 }
 
-// Se o inimigo pegar: os 5 mais escolhidos do mapa, cada um com as 3 respostas do "Perde
-// para" dele e os pontos dessa ponta do confronto, a conta de hoje. Só no Ranqueado, que
-// tem os confrontos do mapa.
+// Se o inimigo pegar: os 5 mais escolhidos do mapa, cada um com as 3 respostas da
+// respostasFortes (tier.mjs) e os pontos dessa ponta do confronto. Só no Ranqueado, que tem
+// os confrontos do mapa.
 function blocoInimigo(m) {
-  if (m.parte !== 'ranqueado' || !m.confrontos) return '';
+  if (m.parte !== 'ranqueado' || !m.tabela) return '';
   // A resposta pode ir pra um colega, então quem a pessoa não tem no máximo só sai apagado.
   const naoTenho = (nome) => temLista() && !tenho(nome);
   const cartoes = [...m.brawlers].sort((a, b) => b.uso - a.uso).slice(0, 5).map((b) => {
-    const respostas = (m.confrontos[b.nome]?.ruim ?? []).slice(0, 3);
+    const respostas = respostasFortes(m, b.nome);
     return `<li class="cartao-inimigo">
       <button class="inimigo-topo" type="button" data-brawler="${esc(b.nome)}">${retrato(b.nome, 40)}<span class="inimigo-nome"><b>${esc(nomePt(b.nome))}</b><small>${nosTimes(b.uso)}</small></span></button>
       <p class="resp-rot" aria-hidden="true">responda com</p>
       ${respostas.length
         ? `<ol class="respostas" aria-label="Respostas a ${esc(nomePt(b.nome))}">${respostas.map(([nome, efeito]) => `<li><button class="resposta${naoTenho(nome) ? ' nao-tenho' : ''}" type="button" data-brawler="${esc(nome)}">${retrato(nome, 32)}<span class="resposta-nome">${esc(nomePt(nome))}${naoTenho(nome) ? '<span class="sr"> (você não tem no máximo)</span>' : ''}</span>${pontos(-efeito)}</button></li>`).join('')}</ol>`
-        : '<p class="nada">Nada claro com as partidas que temos.</p>'}
+        : '<p class="nada">Nenhum S ou A ganha dele com folga aqui.</p>'}
     </li>`;
   }).join('');
   return `<div class="faixa faixa-inimigo" data-faixa="inimigo">
-    ${topoFaixa('Se o inimigo pegar', 'inimigo', 'Como as respostas são escolhidas', `os 5 mais escolhidos aqui e quem ganha deles, em pontos de vitória${vemDoTopo(m) ? ', nas partidas do Lendário+' : ''}`)}
+    ${topoFaixa('Se o inimigo pegar', 'inimigo', 'Como as respostas são escolhidas', `os 5 mais escolhidos aqui e quem é S ou A no mapa e ganha deles, em pontos de vitória${vemDoTopo(m) ? ', nas partidas do Lendário+' : ''}`)}
     <ul class="cartoes">${cartoes}</ul>
   </div>`;
 }

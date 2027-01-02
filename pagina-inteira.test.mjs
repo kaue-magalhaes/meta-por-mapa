@@ -183,6 +183,23 @@ test('o Draft diz a derrota para um inimigo marcado junto da vitória', async ()
   assert.match(await motivo(0.0004), /^\d+º no mapa · forte aqui, mesmo perdendo 5,0 pontos para Bull/);
 });
 
+test('"Se o inimigo pegar" só mostra quem é S ou A, e diz quando ninguém é', async () => {
+  const respostas = async (efeitos) => {
+    const p = await comDados((d) => {
+      for (const m of d.partes.ranqueado.mapas) m.tabela = compactarTabela(Object.fromEntries(m.brawlers.map((b) => [b.nome, efeitos])));
+    });
+    const cartoes = p.document.querySelectorAll('#ficha .cartao-inimigo');
+    assert.equal(cartoes.length, 5);
+    return cartoes.map((c) => [c.querySelectorAll('.resposta').map((r) => r.dataset.brawler), c.textContent]);
+  };
+  // Shelly é a mais forte dos dados inventados e Colt, o mais fraco.
+  for (const [nomes] of await respostas({ Shelly: -0.03, Colt: -0.1 })) assert.deepEqual(nomes, ['Shelly']);
+  for (const [nomes, texto] of await respostas({ Colt: -0.1 })) {
+    assert.deepEqual(nomes, []);
+    assert.match(texto, /Nenhum S ou A ganha dele com folga aqui/);
+  }
+});
+
 // ---------- As ligas do Ranqueado ----------
 
 const TODAS_AS_LIGAS = ['bronze-prata', 'ouro', 'diamante', 'mitico', 'lendario'];

@@ -31,6 +31,25 @@ export function tierDe(delta) {
 
 export const forte = (b, m) => b.adj - m.media >= FAIXAS.A;
 
+// O confronto que já conta como counter: mais de 1 ponto de vitória. Vale para as listas "Bom
+// contra" e "Perde para" (lados, no calculo.mjs) e para as respostas abaixo.
+export const CORTE_COUNTER = 0.01;
+
+// As respostas de "Se o inimigo pegar": quem mais ganha de nome neste mapa, só entre os S e A,
+// como [brawler, efeito], com o efeito negativo de "Perde para". Decisão do Kauê, 01/01/2027:
+// pelo confronto só, 242 das 360 respostas tinham menos de 1% de uso no mapa, e a vitória de
+// brawler raro pode ser mão de especialista. Com S ou A são 133 (Ranqueado de 31/12/2026).
+// Lê a tabela inteira: a lista de confrontos guarda 5 nomes, e filtrar por cima dela deixaria
+// poucos. Empate fica com o mais usado.
+export function respostasFortes(m, nome, quantos = 3) {
+  const contra = m.tabela[nome] ?? {};
+  return m.brawlers
+    .filter((b) => contra[b.nome] < -CORTE_COUNTER && forte(b, m))
+    .sort((a, b) => contra[a.nome] - contra[b.nome] || b.uso - a.uso)
+    .slice(0, quantos)
+    .map((b) => [b.nome, contra[b.nome]]);
+}
+
 // O que cada tier quer dizer, em pontos de vitória contra a média, saído das FAIXAS.
 export const ptsFaixa = (x) => Math.round(Math.abs(x) * 100);
 export const TEXTO_TIER = {
